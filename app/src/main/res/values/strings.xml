@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MASCOMOW</string>
+    <string name="app_slogan">Tu perro no puede estar solo. Mira a las vaquitas, todas juntas pastando felices.</string>
+
+    <!-- Navegación principal -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_meetups">Quedadas</string>
+    <string name="nav_profile">Perfil</string>
+
+    <!-- Títulos provisionales de pantalla (Fase 1) -->
+    <string name="screen_login">Iniciar sesión</string>
+    <string name="screen_register">Registro</string>
+    <string name="screen_home">Perros compatibles</string>
+    <string name="screen_dog_detail">Detalle del perro</string>
+    <string name="screen_meetups">Quedadas cercanas</string>
+    <string name="screen_meetup_detail">Detalle de la quedada</string>
+    <string name="screen_profile">Mi perfil</string>
+    <string name="placeholder_go_to">Ir a: %1$s</string>
+</resources>

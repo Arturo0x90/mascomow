@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema de la Activity (solo afecta al arranque); el aspecto real lo da MascomowTheme en Compose -->
+    <style name="Theme.Mascomow" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

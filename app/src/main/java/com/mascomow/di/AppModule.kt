@@ -1,0 +1,35 @@
+package com.mascomow.di
+
+import com.mascomow.data.local.MascomowDatabase
+import com.mascomow.data.preferences.SessionDataStore
+import com.mascomow.data.repository.AuthRepository
+import com.mascomow.data.repository.DogRepository
+import com.mascomow.data.repository.MeetupRepository
+import com.mascomow.data.repository.SettingsRepository
+import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.module
+
+/**
+ * Módulo de Koin: la "receta" para construir cada objeto de la app.
+ * - `single { ... }`: se crea una sola instancia que se comparte (base de datos, repositorios...).
+ * - `get()`: Koin busca por tipo la dependencia que necesita el constructor.
+ * Se lee de arriba abajo, de las capas más bajas (datos) a las más altas (ViewModels).
+ */
+val appModule = module {
+
+    // --- Datos locales ---
+    single { MascomowDatabase.create(androidContext()) }
+    single { get<MascomowDatabase>().userDao() }
+    single { get<MascomowDatabase>().dogDao() }
+    single { get<MascomowDatabase>().reviewDao() }
+    single { get<MascomowDatabase>().meetupDao() }
+    single { SessionDataStore(androidContext()) }
+
+    // --- Repositorios ---
+    single { AuthRepository(userDao = get(), dogDao = get(), sessionDataStore = get()) }
+    single { DogRepository(dogDao = get(), reviewDao = get(), sessionDataStore = get()) }
+    single { MeetupRepository(meetupDao = get()) }
+    single { SettingsRepository(sessionDataStore = get()) }
+
+    // Fases siguientes: dispositivo (LocationProvider, MeetupNotifier) y ViewModels
+}

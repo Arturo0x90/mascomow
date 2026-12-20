@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono pequeño de la notificación: la huella, en blanco (Android lo tiñe según el tema) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,52 C44,52 36,62 36,70 C36,77 42,80 48,78 C51,77 57,77 60,78 C66,80 72,77 72,70 C72,62 64,52 54,52 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,46 m-6,0 a6,8 0 1,0 12,0 a6,8 0 1,0 -12,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M46,34 m-6,0 a6,8 0 1,0 12,0 a6,8 0 1,0 -12,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M62,34 m-6,0 a6,8 0 1,0 12,0 a6,8 0 1,0 -12,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M75,46 m-6,0 a6,8 0 1,0 12,0 a6,8 0 1,0 -12,0" />
+</vector>

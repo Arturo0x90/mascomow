@@ -12,6 +12,7 @@ import com.mascomow.ui.components.PlaceholderScreen
 import com.mascomow.ui.screens.dogdetail.DogDetailScreen
 import com.mascomow.ui.screens.home.HomeScreen
 import com.mascomow.ui.screens.login.LoginScreen
+import com.mascomow.ui.screens.meetupdetail.MeetupDetailScreen
 import com.mascomow.ui.screens.meetups.MeetupsScreen
 import com.mascomow.ui.screens.profile.ProfileScreen
 import com.mascomow.ui.screens.register.RegisterScreen
@@ -56,7 +57,7 @@ fun MascomowNavHost(
         }
         composable<MeetupDetail> { backStackEntry ->
             val route = backStackEntry.toRoute<MeetupDetail>()
-            PlaceholderScreen(title = "${stringResource(R.string.screen_meetup_detail)} #${route.meetupId}")
+            MeetupDetailScreen(meetupId = route.meetupId, onBack = { navController.popBackStack() })
         }
         composable<Profile> {
             ProfileScreen(

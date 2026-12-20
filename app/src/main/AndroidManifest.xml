@@ -4,6 +4,9 @@
     <!-- Ubicación aproximada: suficiente para ordenar por distancia (ver LocationProvider) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Notificaciones al unirse a una quedada (permiso en tiempo de ejecución solo en Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".MascomowApp"
         android:allowBackup="true"

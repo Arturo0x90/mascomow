@@ -7,10 +7,12 @@ import com.mascomow.data.repository.DogRepository
 import com.mascomow.data.repository.MeetupRepository
 import com.mascomow.data.repository.SettingsRepository
 import com.mascomow.device.LocationProvider
+import com.mascomow.device.MeetupNotifier
 import com.mascomow.ui.RootViewModel
 import com.mascomow.ui.screens.dogdetail.DogDetailViewModel
 import com.mascomow.ui.screens.home.HomeViewModel
 import com.mascomow.ui.screens.login.LoginViewModel
+import com.mascomow.ui.screens.meetupdetail.MeetupDetailViewModel
 import com.mascomow.ui.screens.meetups.MeetupsViewModel
 import com.mascomow.ui.screens.profile.ProfileViewModel
 import com.mascomow.ui.screens.register.RegisterViewModel
@@ -42,6 +44,7 @@ val appModule = module {
 
     // --- Dispositivo (sensores y servicios del sistema) ---
     single { LocationProvider(androidContext()) }
+    single { MeetupNotifier(androidContext()) }
 
     // --- ViewModels (viewModel { } los liga al ciclo de vida de su pantalla) ---
     viewModel { RootViewModel(authRepository = get()) }
@@ -53,5 +56,13 @@ val appModule = module {
     // Este ViewModel recibe un parámetro de la pantalla (el id del perro) además de lo que inyecta Koin
     viewModel { (dogId: Long) -> DogDetailViewModel(dogId = dogId, dogRepository = get()) }
 
-    // Fase 8: MeetupNotifier y MeetupDetailViewModel
+    viewModel { (meetupId: Long) ->
+        MeetupDetailViewModel(
+            meetupId = meetupId,
+            meetupRepository = get(),
+            settingsRepository = get(),
+            locationProvider = get(),
+            meetupNotifier = get(),
+        )
+    }
 }

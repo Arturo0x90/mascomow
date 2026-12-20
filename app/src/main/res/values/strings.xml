@@ -77,6 +77,16 @@
     <string name="meetup_organizer">Organiza: %1$s</string>
     <string name="meetup_joined">✓ Te has unido</string>
 
+    <!-- Detalle de quedada y notificaciones -->
+    <string name="meetup_place">Punto de encuentro: %1$.4f, %2$.4f</string>
+    <string name="meetup_not_found">No hemos encontrado esta quedada</string>
+    <string name="action_join">Unirme a la quedada</string>
+    <string name="action_leave">Salir de la quedada</string>
+    <string name="notification_channel_name">Quedadas</string>
+    <string name="notification_channel_description">Avisos al unirte a una quedada</string>
+    <string name="notification_joined_title">¡Te has unido a una quedada!</string>
+    <string name="notification_joined_text">%1$s · %2$s</string>
+
     <!-- Títulos provisionales de pantalla (Fase 1) -->
     <string name="screen_login">Iniciar sesión</string>
     <string name="screen_register">Registro</string>

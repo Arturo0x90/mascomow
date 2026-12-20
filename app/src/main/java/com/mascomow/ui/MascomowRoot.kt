@@ -15,15 +15,24 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mascomow.ui.navigation.Home
+import com.mascomow.ui.navigation.Login
 import com.mascomow.ui.navigation.MascomowNavHost
 import com.mascomow.ui.navigation.TopLevelDestination
+import org.koin.androidx.compose.koinViewModel
 
 /**
  * Raíz de la UI: crea el NavController y dibuja la barra de navegación principal
  * solo cuando estamos en Home, Meetups o Profile (no en Login, Registro ni detalles).
  */
 @Composable
-fun MascomowRoot() {
+fun MascomowRoot(rootViewModel: RootViewModel = koinViewModel()) {
+    val rootState by rootViewModel.uiState.collectAsStateWithLifecycle()
+
+    // Hasta saber si hay sesión no pintamos nada (evita un parpadeo de la pantalla de login)
+    val isLoggedIn = rootState.isLoggedIn ?: return
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -42,6 +51,7 @@ fun MascomowRoot() {
     ) { innerPadding ->
         MascomowNavHost(
             navController = navController,
+            startDestination = if (isLoggedIn) Home else Login,
             modifier = Modifier.padding(innerPadding),
         )
     }

@@ -6,7 +6,11 @@ import com.mascomow.data.repository.AuthRepository
 import com.mascomow.data.repository.DogRepository
 import com.mascomow.data.repository.MeetupRepository
 import com.mascomow.data.repository.SettingsRepository
+import com.mascomow.ui.RootViewModel
+import com.mascomow.ui.screens.login.LoginViewModel
+import com.mascomow.ui.screens.register.RegisterViewModel
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /**
@@ -31,5 +35,10 @@ val appModule = module {
     single { MeetupRepository(meetupDao = get()) }
     single { SettingsRepository(sessionDataStore = get()) }
 
-    // Fases siguientes: dispositivo (LocationProvider, MeetupNotifier) y ViewModels
+    // --- ViewModels (viewModel { } los liga al ciclo de vida de su pantalla) ---
+    viewModel { RootViewModel(authRepository = get()) }
+    viewModel { LoginViewModel(authRepository = get()) }
+    viewModel { RegisterViewModel(authRepository = get()) }
+
+    // Fases siguientes: dispositivo (LocationProvider, MeetupNotifier) y más ViewModels
 }

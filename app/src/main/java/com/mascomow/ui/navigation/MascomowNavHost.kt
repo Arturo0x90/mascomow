@@ -9,6 +9,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.mascomow.R
 import com.mascomow.ui.components.PlaceholderScreen
+import com.mascomow.ui.screens.login.LoginScreen
+import com.mascomow.ui.screens.register.RegisterScreen
 
 /**
  * Grafo de navegación con los 7 destinos de la app.
@@ -17,26 +19,25 @@ import com.mascomow.ui.components.PlaceholderScreen
 @Composable
 fun MascomowNavHost(
     navController: NavHostController,
+    startDestination: Any,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
         navController = navController,
-        startDestination = Login, // Fase 4: dependerá de si hay sesión guardada en DataStore
+        startDestination = startDestination, // Login o Home, según haya sesión guardada
         modifier = modifier,
     ) {
         composable<Login> {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_login),
-                links = listOf(
-                    stringResource(R.string.placeholder_go_to, stringResource(R.string.screen_register)) to
-                        { navController.navigate(Register) },
-                    stringResource(R.string.placeholder_go_to, stringResource(R.string.screen_home)) to
-                        { navController.navigate(Home) },
-                ),
+            LoginScreen(
+                onLoginSuccess = { navController.navigateToHomeClearingAuth() },
+                onGoToRegister = { navController.navigate(Register) },
             )
         }
         composable<Register> {
-            PlaceholderScreen(title = stringResource(R.string.screen_register))
+            RegisterScreen(
+                onRegisterSuccess = { navController.navigateToHomeClearingAuth() },
+                onBackToLogin = { navController.popBackStack() },
+            )
         }
         composable<Home> {
             PlaceholderScreen(
@@ -68,5 +69,15 @@ fun MascomowNavHost(
         composable<Profile> {
             PlaceholderScreen(title = stringResource(R.string.screen_profile))
         }
+    }
+}
+
+/**
+ * Entra en Home y borra Login/Registro de la pila: al pulsar "atrás" desde Home
+ * la app se cierra en lugar de volver al formulario de login.
+ */
+private fun NavHostController.navigateToHomeClearingAuth() {
+    navigate(Home) {
+        popUpTo(graph.id) { inclusive = true }
     }
 }

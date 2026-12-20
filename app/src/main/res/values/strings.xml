@@ -8,6 +8,37 @@
     <string name="nav_meetups">Quedadas</string>
     <string name="nav_profile">Perfil</string>
 
+    <!-- Formularios -->
+    <string name="field_name">Tu nombre</string>
+    <string name="field_email">Correo electrónico</string>
+    <string name="field_password">Contraseña</string>
+    <string name="field_dog_name">Nombre de tu perro</string>
+    <string name="field_dog_breed">Raza</string>
+    <string name="field_dog_size">Tamaño de tu perro</string>
+    <string name="error_required">Campo obligatorio</string>
+    <string name="error_email_invalid">Correo no válido</string>
+    <string name="error_password_short">Mínimo 6 caracteres</string>
+    <string name="error_email_in_use">Ya existe una cuenta con ese correo</string>
+    <string name="error_login_failed">Correo o contraseña incorrectos</string>
+
+    <!-- Login y registro -->
+    <string name="action_login">Entrar</string>
+    <string name="action_register">Crear cuenta</string>
+    <string name="login_go_to_register">¿No tienes cuenta? Regístrate</string>
+    <string name="login_demo_hint">Cuenta de prueba: demo@mascomow.com / demo1234</string>
+    <string name="register_go_to_login">Ya tengo cuenta</string>
+    <string name="register_section_user">Tus datos</string>
+    <string name="register_section_dog">Tu perro</string>
+
+    <!-- Tamaños y carácter -->
+    <string name="size_small">Pequeño</string>
+    <string name="size_medium">Mediano</string>
+    <string name="size_large">Grande</string>
+    <string name="temperament_very_sociable">Muy sociable</string>
+    <string name="temperament_sociable">Sociable</string>
+    <string name="temperament_reserved">Reservado</string>
+    <string name="temperament_unrated">Sin valoraciones</string>
+
     <!-- Títulos provisionales de pantalla (Fase 1) -->
     <string name="screen_login">Iniciar sesión</string>
     <string name="screen_register">Registro</string>

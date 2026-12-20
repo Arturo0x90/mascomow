@@ -39,6 +39,21 @@
     <string name="temperament_reserved">Reservado</string>
     <string name="temperament_unrated">Sin valoraciones</string>
 
+    <!-- Home y detalle de perro -->
+    <string name="home_subtitle">Perros de tamaño %1$s cerca de ti</string>
+    <string name="home_empty">Todavía no hay perros compatibles. ¡Vuelve pronto!</string>
+    <string name="distance_km">a %1$.1f km</string>
+    <string name="rating_description">Reputación de sociabilidad: %1$.1f de 5</string>
+    <string name="dog_photo_description">Foto de %1$s</string>
+    <string name="dog_not_found">No hemos encontrado a este perro</string>
+    <string name="reviews_title">Valoraciones de sociabilidad</string>
+    <string name="reviews_empty">Aún no tiene valoraciones.</string>
+    <plurals name="reviews_count">
+        <item quantity="one">%1$d valoración</item>
+        <item quantity="other">%1$d valoraciones</item>
+    </plurals>
+    <string name="action_back">Volver</string>
+
     <!-- Títulos provisionales de pantalla (Fase 1) -->
     <string name="screen_login">Iniciar sesión</string>
     <string name="screen_register">Registro</string>

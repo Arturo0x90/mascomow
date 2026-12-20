@@ -9,6 +9,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.mascomow.R
 import com.mascomow.ui.components.PlaceholderScreen
+import com.mascomow.ui.screens.dogdetail.DogDetailScreen
+import com.mascomow.ui.screens.home.HomeScreen
 import com.mascomow.ui.screens.login.LoginScreen
 import com.mascomow.ui.screens.register.RegisterScreen
 
@@ -40,18 +42,12 @@ fun MascomowNavHost(
             )
         }
         composable<Home> {
-            PlaceholderScreen(
-                title = stringResource(R.string.screen_home),
-                links = listOf(
-                    stringResource(R.string.placeholder_go_to, stringResource(R.string.screen_dog_detail)) to
-                        { navController.navigate(DogDetail(dogId = 1)) },
-                ),
-            )
+            HomeScreen(onDogClick = { dogId -> navController.navigate(DogDetail(dogId)) })
         }
         composable<DogDetail> { backStackEntry ->
             // toRoute() reconstruye la data class con los argumentos recibidos
             val route = backStackEntry.toRoute<DogDetail>()
-            PlaceholderScreen(title = "${stringResource(R.string.screen_dog_detail)} #${route.dogId}")
+            DogDetailScreen(dogId = route.dogId, onBack = { navController.popBackStack() })
         }
         composable<Meetups> {
             PlaceholderScreen(

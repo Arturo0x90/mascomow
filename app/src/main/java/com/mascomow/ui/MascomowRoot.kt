@@ -1,5 +1,6 @@
 package com.mascomow.ui
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -52,7 +53,10 @@ fun MascomowRoot(rootViewModel: RootViewModel = koinViewModel()) {
         MascomowNavHost(
             navController = navController,
             startDestination = if (isLoggedIn) Home else Login,
-            modifier = Modifier.padding(innerPadding),
+            // consumeWindowInsets: avisa a las pantallas hijas de que este padding ya cubre las barras del sistema
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         )
     }
 }

@@ -7,6 +7,8 @@ import com.mascomow.data.repository.DogRepository
 import com.mascomow.data.repository.MeetupRepository
 import com.mascomow.data.repository.SettingsRepository
 import com.mascomow.ui.RootViewModel
+import com.mascomow.ui.screens.dogdetail.DogDetailViewModel
+import com.mascomow.ui.screens.home.HomeViewModel
 import com.mascomow.ui.screens.login.LoginViewModel
 import com.mascomow.ui.screens.register.RegisterViewModel
 import org.koin.android.ext.koin.androidContext
@@ -39,6 +41,9 @@ val appModule = module {
     viewModel { RootViewModel(authRepository = get()) }
     viewModel { LoginViewModel(authRepository = get()) }
     viewModel { RegisterViewModel(authRepository = get()) }
+    viewModel { HomeViewModel(dogRepository = get()) }
+    // Este ViewModel recibe un parámetro de la pantalla (el id del perro) además de lo que inyecta Koin
+    viewModel { (dogId: Long) -> DogDetailViewModel(dogId = dogId, dogRepository = get()) }
 
     // Fases siguientes: dispositivo (LocationProvider, MeetupNotifier) y más ViewModels
 }

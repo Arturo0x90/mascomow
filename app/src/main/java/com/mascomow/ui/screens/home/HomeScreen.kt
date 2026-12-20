@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,8 @@ import com.mascomow.data.local.entity.DogEntity
 import com.mascomow.data.local.entity.DogSize
 import com.mascomow.data.local.entity.DogWithReputation
 import com.mascomow.ui.components.DogCard
+import com.mascomow.ui.components.LocationBanner
+import com.mascomow.ui.components.rememberLocationPermissionRequester
 import com.mascomow.ui.components.labelRes
 import com.mascomow.ui.theme.MascomowTheme
 import org.koin.androidx.compose.koinViewModel
@@ -39,13 +42,24 @@ fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(uiState = uiState, onDogClick = onDogClick, modifier = modifier)
+    val requestPermission = rememberLocationPermissionRequester(onResult = viewModel::onLocationPermissionResult)
+
+    // Cada vez que Home se muestra, intentamos refrescar la ubicación
+    LaunchedEffect(Unit) { viewModel.onScreenShown() }
+
+    HomeContent(
+        uiState = uiState,
+        onDogClick = onDogClick,
+        onRequestLocationPermission = requestPermission,
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun HomeContent(
     uiState: HomeUiState,
     onDogClick: (dogId: Long) -> Unit,
+    onRequestLocationPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.isLoading) {
@@ -67,12 +81,28 @@ fun HomeContent(
             Column {
                 Text(stringResource(R.string.screen_home), style = MaterialTheme.typography.headlineMedium)
                 uiState.mySize?.let { size ->
+                    val sizeName = stringResource(size.labelRes()).lowercase()
                     Text(
-                        text = stringResource(R.string.home_subtitle, stringResource(size.labelRes()).lowercase()),
+                        text = if (uiState.locationAvailable) {
+                            stringResource(R.string.home_subtitle_radius, sizeName, uiState.radiusKm)
+                        } else {
+                            stringResource(R.string.home_subtitle, sizeName)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+
+        // Sin ubicación la app funciona igual, pero avisamos de lo que se pierde
+        if (!uiState.locationAvailable) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                LocationBanner(
+                    message = stringResource(R.string.home_location_banner),
+                    buttonLabel = stringResource(R.string.location_grant),
+                    onButtonClick = onRequestLocationPermission,
+                )
             }
         }
 
@@ -123,6 +153,7 @@ private fun HomeContentPreview() {
         HomeContent(
             uiState = HomeUiState(isLoading = false, mySize = DogSize.MEDIANO, dogs = sampleDogs),
             onDogClick = {},
+            onRequestLocationPermission = {},
         )
     }
 }

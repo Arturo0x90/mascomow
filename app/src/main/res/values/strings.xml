@@ -40,8 +40,10 @@
     <string name="temperament_unrated">Sin valoraciones</string>
 
     <!-- Home y detalle de perro -->
-    <string name="home_subtitle">Perros de tamaño %1$s cerca de ti</string>
-    <string name="home_empty">Todavía no hay perros compatibles. ¡Vuelve pronto!</string>
+    <string name="home_subtitle">Perros de tamaño %1$s</string>
+    <string name="home_subtitle_radius">Perros de tamaño %1$s en un radio de %2$d km</string>
+    <string name="home_location_banner">Activa la ubicación para ver a qué distancia está cada perro y ordenarlos de más cerca a más lejos.</string>
+    <string name="home_empty">No hay perros compatibles por aquí. Prueba a ampliar el radio en tu perfil.</string>
     <string name="distance_km">a %1$.1f km</string>
     <string name="rating_description">Reputación de sociabilidad: %1$.1f de 5</string>
     <string name="dog_photo_description">Foto de %1$s</string>
@@ -63,6 +65,17 @@
     <string name="settings_notifications">Notificaciones de quedadas</string>
     <string name="settings_notifications_hint">Te avisamos al unirte a una quedada</string>
     <string name="action_logout">Cerrar sesión</string>
+
+    <!-- Ubicación y quedadas -->
+    <string name="location_loading">Buscando tu ubicación…</string>
+    <string name="location_approx">Tu ubicación aproximada: %1$.2f, %2$.2f</string>
+    <string name="location_permission_needed">Sin el permiso de ubicación no podemos mostrar las distancias ni ordenar por cercanía. Puedes seguir usando la app.</string>
+    <string name="location_grant">Dar permiso</string>
+    <string name="location_unavailable">No hemos podido obtener tu ubicación. Comprueba que el GPS está activado.</string>
+    <string name="meetups_create_coming_soon">Crear quedada · Próximamente</string>
+    <string name="meetups_empty">No hay quedadas en %1$d km. Prueba a ampliar el radio en tu perfil.</string>
+    <string name="meetup_organizer">Organiza: %1$s</string>
+    <string name="meetup_joined">✓ Te has unido</string>
 
     <!-- Títulos provisionales de pantalla (Fase 1) -->
     <string name="screen_login">Iniciar sesión</string>

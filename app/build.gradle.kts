@@ -58,4 +58,7 @@ dependencies {
     // Inyección de dependencias
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
+
+    // Ubicación (FusedLocationProviderClient)
+    implementation(libs.play.services.location)
 }

@@ -1,6 +1,7 @@
 package com.mascomow.ui.screens.meetupdetail
 
 import android.Manifest
+import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -36,10 +37,13 @@ import com.mascomow.ui.theme.MascomowTheme
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+// InlinedApi: POST_NOTIFICATIONS solo existe en API 33+, pero únicamente se pide cuando
+// MeetupNotifier.hasNotificationPermission() indica que hace falta (nunca en versiones anteriores).
 /**
  * "Screen" del detalle de quedada. Al pulsar Unirse, si hace falta, primero se pide el permiso
  * de notificaciones (Android 13+); pase lo que pase con el permiso, después el usuario se une.
  */
+@SuppressLint("InlinedApi")
 @Composable
 fun MeetupDetailScreen(
     meetupId: Long,

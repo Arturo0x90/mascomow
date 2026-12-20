@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AssistChip
@@ -86,23 +87,26 @@ private fun DogDetailList(
     reviews: List<ReviewWithAuthor>,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(16.dp),
-    ) {
-        item { DogHeader(dog) }
-        item {
-            Text(
-                text = stringResource(R.string.reviews_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+    // En pantallas anchas la lista se limita a 720 dp y se centra, para que no quede estirada
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(16.dp),
+        ) {
+            item { DogHeader(dog) }
+            item {
+                Text(
+                    text = stringResource(R.string.reviews_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            if (reviews.isEmpty()) {
+                item { Text(stringResource(R.string.reviews_empty)) }
+            }
+            items(reviews, key = { it.review.id }) { ReviewItem(it) }
         }
-        if (reviews.isEmpty()) {
-            item { Text(stringResource(R.string.reviews_empty)) }
-        }
-        items(reviews, key = { it.review.id }) { ReviewItem(it) }
     }
 }
 

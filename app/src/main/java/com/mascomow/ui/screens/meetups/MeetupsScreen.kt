@@ -1,11 +1,13 @@
 package com.mascomow.ui.screens.meetups
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -18,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -73,27 +76,30 @@ fun MeetupsContent(
     onMeetupClick: (meetupId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text(stringResource(R.string.screen_meetups), style = MaterialTheme.typography.headlineMedium)
-        }
-        item { LocationSection(uiState = uiState, onRequestPermission = onRequestPermission) }
-        item {
-            // Crear quedadas queda fuera del alcance: botón deshabilitado con la etiqueta "Próximamente"
-            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.meetups_create_coming_soon))
+    // En pantallas anchas la lista se limita a 720 dp y se centra, para que no quede estirada
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Text(stringResource(R.string.screen_meetups), style = MaterialTheme.typography.headlineMedium)
             }
-        }
+            item { LocationSection(uiState = uiState, onRequestPermission = onRequestPermission) }
+            item {
+                // Crear quedadas queda fuera del alcance: botón deshabilitado con la etiqueta "Próximamente"
+                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.meetups_create_coming_soon))
+                }
+            }
 
-        if (uiState.meetups.isEmpty()) {
-            item { Text(stringResource(R.string.meetups_empty, uiState.radiusKm)) }
-        }
-        items(uiState.meetups, key = { it.meetup.meetup.id }) { item ->
-            MeetupCard(item = item, onClick = { onMeetupClick(item.meetup.meetup.id) })
+            if (uiState.meetups.isEmpty()) {
+                item { Text(stringResource(R.string.meetups_empty, uiState.radiusKm)) }
+            }
+            items(uiState.meetups, key = { it.meetup.meetup.id }) { item ->
+                MeetupCard(item = item, onClick = { onMeetupClick(item.meetup.meetup.id) })
+            }
         }
     }
 }

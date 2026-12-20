@@ -2,13 +2,10 @@ package com.mascomow.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.mascomow.R
-import com.mascomow.ui.components.PlaceholderScreen
 import com.mascomow.ui.screens.dogdetail.DogDetailScreen
 import com.mascomow.ui.screens.home.HomeScreen
 import com.mascomow.ui.screens.login.LoginScreen
@@ -19,7 +16,7 @@ import com.mascomow.ui.screens.register.RegisterScreen
 
 /**
  * Grafo de navegación con los 7 destinos de la app.
- * Fase 1: cada destino muestra una pantalla provisional; se sustituirán por las reales fase a fase.
+ * Cada destino se enlaza con su pantalla; la navegación sale de la pantalla como lambdas (onXxx).
  */
 @Composable
 fun MascomowNavHost(

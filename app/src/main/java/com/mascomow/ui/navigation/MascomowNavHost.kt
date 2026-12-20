@@ -12,6 +12,7 @@ import com.mascomow.ui.components.PlaceholderScreen
 import com.mascomow.ui.screens.dogdetail.DogDetailScreen
 import com.mascomow.ui.screens.home.HomeScreen
 import com.mascomow.ui.screens.login.LoginScreen
+import com.mascomow.ui.screens.profile.ProfileScreen
 import com.mascomow.ui.screens.register.RegisterScreen
 
 /**
@@ -63,7 +64,12 @@ fun MascomowNavHost(
             PlaceholderScreen(title = "${stringResource(R.string.screen_meetup_detail)} #${route.meetupId}")
         }
         composable<Profile> {
-            PlaceholderScreen(title = stringResource(R.string.screen_profile))
+            ProfileScreen(
+                onLoggedOut = {
+                    // Vaciamos toda la pila para que "atrás" no devuelva a una pantalla con sesión
+                    navController.navigate(Login) { popUpTo(navController.graph.id) { inclusive = true } }
+                },
+            )
         }
     }
 }

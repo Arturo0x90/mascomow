@@ -54,6 +54,16 @@
     </plurals>
     <string name="action_back">Volver</string>
 
+    <!-- Perfil y ajustes -->
+    <string name="profile_greeting">Hola, %1$s</string>
+    <string name="profile_my_dog">Mi perro</string>
+    <string name="profile_no_dog">No encontramos tu perro.</string>
+    <string name="profile_settings">Ajustes</string>
+    <string name="settings_radius">Radio de búsqueda: %1$d km</string>
+    <string name="settings_notifications">Notificaciones de quedadas</string>
+    <string name="settings_notifications_hint">Te avisamos al unirte a una quedada</string>
+    <string name="action_logout">Cerrar sesión</string>
+
     <!-- Títulos provisionales de pantalla (Fase 1) -->
     <string name="screen_login">Iniciar sesión</string>
     <string name="screen_register">Registro</string>

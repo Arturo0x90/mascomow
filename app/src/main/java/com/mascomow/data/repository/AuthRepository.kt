@@ -8,7 +8,10 @@ import com.mascomow.data.local.entity.DogSize
 import com.mascomow.data.local.entity.UserEntity
 import com.mascomow.data.preferences.SessionDataStore
 import com.mascomow.data.security.PasswordHasher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 
 /** Resultado de intentar registrarse. */
 enum class RegisterResult { SUCCESS, EMAIL_ALREADY_USED }
@@ -26,6 +29,13 @@ class AuthRepository(
 
     /** Id del usuario logueado (null si no hay sesión). Decide la pantalla inicial. */
     val loggedUserId: Flow<Long?> = sessionDataStore.loggedUserId
+
+    /** El usuario logueado (null si no hay sesión). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeLoggedUser(): Flow<UserEntity?> =
+        loggedUserId.flatMapLatest { userId ->
+            if (userId == null) flowOf(null) else userDao.observeById(userId)
+        }
 
     /** @return true si el email y la contraseña son correctos (y deja la sesión iniciada). */
     suspend fun login(email: String, password: String): Boolean {

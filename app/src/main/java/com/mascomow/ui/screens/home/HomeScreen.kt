@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
-import com.mascomow.ui.components.SearchSummary
+import com.mascomow.ui.components.LocationUnavailableAlert
 import com.mascomow.ui.components.SearchEmptyState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +30,6 @@ import com.mascomow.data.local.entity.DogEntity
 import com.mascomow.data.local.entity.DogSize
 import com.mascomow.data.local.entity.DogWithReputation
 import com.mascomow.ui.components.DogCard
-import com.mascomow.ui.components.LocationBanner
 import com.mascomow.ui.components.rememberLocationPermissionRequester
 import com.mascomow.ui.components.labelRes
 import com.mascomow.ui.theme.MascomowTheme
@@ -59,6 +58,7 @@ fun HomeScreen(
         modifier = modifier,
         onExpandRadius = viewModel::onExpandRadius,
         onChangeLocation = onChangeLocation,
+        onPageChange = viewModel::onPageChange,
     )
 }
 
@@ -70,6 +70,7 @@ fun HomeContent(
     modifier: Modifier = Modifier,
     onExpandRadius: () -> Unit = {},
     onChangeLocation: () -> Unit = {},
+    onPageChange: (Int) -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -78,71 +79,70 @@ fun HomeContent(
 
     // GridCells.Adaptive: tantas columnas como quepan con un mínimo de 160 dp por tarjeta
     // (2 en un móvil, más en una tablet) sin escribir código distinto por tamaño de pantalla.
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 160.dp),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // La cabecera ocupa todo el ancho de la cuadrícula (todas las columnas)
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column {
-                Text(stringResource(R.string.screen_home), style = MaterialTheme.typography.headlineMedium)
-                uiState.mySize?.let { size ->
-                    val sizeName = stringResource(size.labelRes()).lowercase()
-                    Text(
-                        text = if (uiState.locationAvailable) {
-                            stringResource(R.string.home_subtitle_radius, sizeName, uiState.radiusKm)
-                        } else {
-                            stringResource(R.string.home_subtitle, sizeName)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Box(modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 160.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp,
+                bottom = if (uiState.locationAvailable) 16.dp else 72.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // La cabecera ocupa todo el ancho de la cuadrícula (todas las columnas)
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Text(stringResource(R.string.screen_home), style = MaterialTheme.typography.headlineMedium)
+                    uiState.mySize?.let { size ->
+                        val sizeName = stringResource(size.labelRes()).lowercase()
+                        Text(
+                            text = if (uiState.locationAvailable) {
+                                stringResource(R.string.home_subtitle_radius, sizeName, uiState.radiusKm)
+                            } else {
+                                stringResource(R.string.home_subtitle, sizeName)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (uiState.outsideRadius) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text("No hay perros compatibles dentro del radio. Mostramos otras opciones en páginas de 30.")
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                com.mascomow.ui.components.PageControls(uiState.page, uiState.dogs.size, onPageChange)
+            }
+
+            if (uiState.dogs.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    SearchEmptyState(
+                        message = if (uiState.page > 0) "No hay más perros. Puedes volver a la página anterior." else stringResource(R.string.home_empty),
+                        radiusKm = uiState.radiusKm,
+                        onExpandRadius = onExpandRadius,
+                        onChangeLocation = onChangeLocation,
                     )
                 }
             }
-        }
 
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            SearchSummary(uiState.manualLocationLabel.takeIf { uiState.useManualLocation }, uiState.locationAvailable, uiState.radiusKm,
-                stringResource(R.string.home_results, uiState.dogs.size))
+            // key = id: Compose reconoce cada tarjeta aunque cambie el orden de la lista
+            items(uiState.dogs, key = { it.dogWithReputation.dog.id }) { homeDog ->
+                val dog = homeDog.dogWithReputation.dog
+                DogCard(
+                    name = dog.name,
+                    breed = dog.breed,
+                    photoName = dog.photoName,
+                    photoUri = dog.photoUri,
+                    averageScore = homeDog.dogWithReputation.averageScore,
+                    distanceKm = homeDog.distanceKm,
+                    onClick = { onDogClick(dog.id) },
+                )
+            }
         }
-
-        // Sin ubicación la app funciona igual, pero avisamos de lo que se pierde
         if (!uiState.locationAvailable) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                LocationBanner(
-                    message = stringResource(R.string.home_location_banner),
-                    buttonLabel = stringResource(R.string.location_grant),
-                    onButtonClick = onRequestLocationPermission,
-                )
-            }
-        }
-
-        if (uiState.dogs.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                SearchEmptyState(
-                    message = stringResource(R.string.home_empty),
-                    radiusKm = uiState.radiusKm,
-                    onExpandRadius = onExpandRadius,
-                    onChangeLocation = onChangeLocation,
-                )
-            }
-        }
-
-        // key = id: Compose reconoce cada tarjeta aunque cambie el orden de la lista
-        items(uiState.dogs, key = { it.dogWithReputation.dog.id }) { homeDog ->
-            val dog = homeDog.dogWithReputation.dog
-            DogCard(
-                name = dog.name,
-                breed = dog.breed,
-                photoName = dog.photoName,
-                photoUri = dog.photoUri,
-                averageScore = homeDog.dogWithReputation.averageScore,
-                distanceKm = homeDog.distanceKm,
-                onClick = { onDogClick(dog.id) },
-            )
+            LocationUnavailableAlert(Modifier.align(Alignment.BottomEnd).padding(16.dp))
         }
     }
 }

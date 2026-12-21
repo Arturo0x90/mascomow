@@ -39,7 +39,7 @@ val appModule = module {
     // --- Repositorios ---
     single { AuthRepository(userDao = get(), dogDao = get(), sessionDataStore = get()) }
     single { DogRepository(dogDao = get(), reviewDao = get(), sessionDataStore = get()) }
-    single { MeetupRepository(meetupDao = get()) }
+    single { MeetupRepository(meetupDao = get(), sessionDataStore = get(), dogRepository = get()) }
     single { SettingsRepository(sessionDataStore = get()) }
 
     // --- Dispositivo (sensores y servicios del sistema) ---

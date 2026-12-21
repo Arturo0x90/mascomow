@@ -7,9 +7,8 @@ import androidx.room.PrimaryKey
 
 /**
  * Tabla "meetups": una quedada de perros en un lugar y fecha concretos, creada por un perro.
- * [joined] indica si el usuario de este dispositivo se ha unido.
- * DECISIÓN: guardamos "joined" en la propia quedada porque
- * hay un solo usuario por dispositivo; con varios usuarios haría falta una tabla de asistentes.
+ * La participación de cada cuenta vive en meetup_attendance.
+ * [joined] se conserva únicamente para importar las participaciones de versiones anteriores.
  */
 @Entity(
     tableName = "meetups",
@@ -31,4 +30,12 @@ data class MeetupEntity(
     val longitude: Double,
     val dateMillis: Long,
     val joined: Boolean = false,
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val geoX: Double = GeoPoint.x(latitude, longitude),
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val geoY: Double = GeoPoint.y(latitude, longitude),
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val geoZ: Double = GeoPoint.z(latitude),
+    val photoUri: String? = null,
+    val locationLabel: String? = null,
 )

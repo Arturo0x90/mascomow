@@ -27,21 +27,12 @@ interface DogDao {
     suspend fun updateProfile(dogId: Long, ownerId: Long, name: String, breed: String,
         size: DogSize, photoName: String, photoUri: String?): Int
 
-    /** Perros compatibles: mismo tamaño que el mío y que no sean de mi propiedad. */
-    @Query(
-        """
-        SELECT d.*, AVG(r.score) AS averageScore, COUNT(r.id) AS reviewCount
-        FROM dogs d
-        LEFT JOIN reviews r ON r.dogId = d.id
-        WHERE d.size = :size AND d.ownerId != :excludedOwnerId
-        GROUP BY d.id
-        """,
-    )
-    fun observeCompatibleDogs(size: DogSize, excludedOwnerId: Long): Flow<List<DogWithReputation>>
+    @androidx.room.RawQuery(observedEntities = [DogEntity::class, com.mascomow.data.local.entity.ReviewEntity::class])
+    fun observePage(query: androidx.sqlite.db.SupportSQLiteQuery): Flow<List<DogWithReputation>>
 
     @Query(
         """
-        SELECT d.*, AVG(r.score) AS averageScore, COUNT(r.id) AS reviewCount
+        SELECT d.*, AVG(r.score) AS averageScore, COUNT(r.id) AS reviewCount, 0 AS outsideRadius
         FROM dogs d
         LEFT JOIN reviews r ON r.dogId = d.id
         WHERE d.id = :dogId
@@ -53,7 +44,7 @@ interface DogDao {
     /** El perro de un usuario (en la app cada usuario tiene uno). */
     @Query(
         """
-        SELECT d.*, AVG(r.score) AS averageScore, COUNT(r.id) AS reviewCount
+        SELECT d.*, AVG(r.score) AS averageScore, COUNT(r.id) AS reviewCount, 0 AS outsideRadius
         FROM dogs d
         LEFT JOIN reviews r ON r.dogId = d.id
         WHERE d.ownerId = :ownerId

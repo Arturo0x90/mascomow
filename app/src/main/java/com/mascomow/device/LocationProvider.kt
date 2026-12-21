@@ -61,31 +61,38 @@ class LocationProvider(private val context: Context) {
         } }
     }
 
-    /** Búsqueda opcional por dirección. Las coordenadas manuales funcionan también sin red. */
+    /** Búsqueda por texto, acotada a cinco direcciones para elegir el punto de encuentro. */
     @Suppress("DEPRECATION")
-    suspend fun findLocation(query: String): NamedLocation? {
-        if (query.isBlank() || !Geocoder.isPresent()) return null
+    suspend fun searchLocations(query: String): List<NamedLocation> {
+        if (query.isBlank()) return emptyList()
+        check(Geocoder.isPresent()) { "No hay servicio de búsqueda de direcciones en este dispositivo." }
         val geocoder = Geocoder(context, java.util.Locale.getDefault())
-        val address = if (Build.VERSION.SDK_INT >= 33) {
+        val addresses = if (Build.VERSION.SDK_INT >= 33) {
             withTimeoutOrNull(10_000) {
-                suspendCancellableCoroutine<Address?> { continuation ->
-                    geocoder.getFromLocationName(query, 1, object : Geocoder.GeocodeListener {
+                suspendCancellableCoroutine<List<Address>> { continuation ->
+                    geocoder.getFromLocationName(query.trim(), 5, object : Geocoder.GeocodeListener {
                         override fun onGeocode(addresses: MutableList<Address>) {
-                            if (continuation.isActive) continuation.resume(addresses.firstOrNull())
+                            if (continuation.isActive) continuation.resume(addresses)
                         }
                         override fun onError(errorMessage: String?) {
-                            if (continuation.isActive) continuation.resume(null)
+                            if (continuation.isActive) continuation.resumeWith(Result.failure(
+                                java.io.IOException("No se pudo consultar el servicio de direcciones.")))
                         }
                     })
                 }
-            }
+            } ?: throw java.io.IOException("La búsqueda ha tardado demasiado.")
         } else {
-            withContext(Dispatchers.IO) { geocoder.getFromLocationName(query, 1)?.firstOrNull() }
+            withContext(Dispatchers.IO) { geocoder.getFromLocationName(query.trim(), 5).orEmpty() }
         }
-        return address?.let {
-            NamedLocation(UserLocation(it.latitude, it.longitude), it.locality ?: it.featureName ?: query.trim())
-        }
+        return addresses.filter { it.hasLatitude() && it.hasLongitude() }.map {
+            NamedLocation(UserLocation(it.latitude, it.longitude),
+                it.getAddressLine(0) ?: listOfNotNull(it.featureName, it.locality, it.countryName)
+                    .distinct().joinToString(", ").ifBlank { query.trim() })
+        }.distinctBy { it.location }
     }
+
+    /** Conserva la búsqueda de una sola dirección usada por el perfil. */
+    suspend fun findLocation(query: String): NamedLocation? = searchLocations(query).firstOrNull()
 
     /** Distancia en km, en línea recta, entre la ubicación del usuario y un punto. */
     fun distanceKm(from: UserLocation, latitude: Double, longitude: Double): Double {

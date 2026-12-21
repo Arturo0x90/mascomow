@@ -15,8 +15,8 @@ import com.mascomow.data.local.entity.DogSize
 /**
  * Repositorio de perros y valoraciones.
  * Sabe quién es "mi perro" (a partir de la sesión) para ofrecer los perros compatibles.
- * Los filtros que dependen de la ubicación (distancia y radio) los aplica el ViewModel,
- * porque la ubicación es del dispositivo y no de la base de datos.
+ * Recibe el punto de búsqueda del ViewModel y filtra/pagina en SQLite.
+ * Solo devuelve hasta 30 perros por consulta, también sin ubicación o fuera del radio.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DogRepository(
@@ -31,15 +31,19 @@ class DogRepository(
             if (userId == null) flowOf(null) else dogDao.observeDogOfOwner(userId)
         }
 
-    /** Perros del mismo tamaño que el mío (sin incluirlo a él). */
-    fun observeCompatibleDogs(): Flow<List<DogWithReputation>> =
+    fun observeCompatibleDogs(request: SearchPage): Flow<List<DogWithReputation>> =
         observeMyDog().flatMapLatest { myDog ->
-            if (myDog == null) {
-                flowOf(emptyList())
-            } else {
-                dogDao.observeCompatibleDogs(size = myDog.dog.size, excludedOwnerId = myDog.dog.ownerId)
-            }
+            if (myDog == null) flowOf(emptyList()) else dogDao.observePage(
+                PageQuery.build(request, true, myDog.dog.ownerId, myDog.dog.size.name))
         }
+
+    suspend fun rateDog(dogId: Long, score: Int, comment: String) {
+        require(score in 1..5 && comment.trim().length in 1..1000)
+        val userId = checkNotNull(sessionDataStore.loggedUserId.first())
+        val dog = checkNotNull(dogDao.observeDog(dogId).first())
+        require(dog.dog.ownerId != userId) { "No puedes valorar a tu propio perro" }
+        reviewDao.saveRating(dogId, userId, score, comment.trim())
+    }
 
     suspend fun updateMyDog(dogId: Long, name: String, breed: String, size: DogSize,
         photoName: String, photoUri: String?) {

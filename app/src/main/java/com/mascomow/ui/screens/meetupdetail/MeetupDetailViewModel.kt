@@ -22,6 +22,8 @@ data class MeetupDetailUiState(
     val meetup: MeetupWithCreator? = null, // null con isLoading=false: no existe
     val distanceKm: Double? = null,
     val notificationsEnabled: Boolean = true,
+    val busy: Boolean = false,
+    val error: String? = null,
 )
 
 /** ViewModel del detalle de una quedada: muestra su información y gestiona unirse/salir. */
@@ -33,13 +35,18 @@ class MeetupDetailViewModel(
     private val meetupNotifier: MeetupNotifier,
 ) : ViewModel() {
 
+    private val operation = MutableStateFlow<Pair<Boolean, String?>>(false to null)
+
     private val myLocation = MutableStateFlow<UserLocation?>(null)
 
     val uiState: StateFlow<MeetupDetailUiState> = combine(
         meetupRepository.observeMeetup(meetupId),
         settingsRepository.notificationsEnabled,
-        myLocation,
-    ) { meetup, notificationsEnabled, location ->
+        combine(myLocation, settingsRepository.searchLocation) { device, search ->
+            if (search.useManualLocation) UserLocation(search.latitude, search.longitude) else device
+        },
+        operation,
+    ) { meetup, notificationsEnabled, location, operation ->
         MeetupDetailUiState(
             isLoading = false,
             meetup = meetup,
@@ -49,6 +56,7 @@ class MeetupDetailViewModel(
                 null
             },
             notificationsEnabled = notificationsEnabled,
+            busy = operation.first, error = operation.second,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -67,21 +75,26 @@ class MeetupDetailViewModel(
      */
     fun shouldAskNotificationPermission(): Boolean {
         val state = uiState.value
-        val isJoining = state.meetup?.meetup?.joined == false
+        val isJoining = state.meetup?.isJoined == false
         return isJoining && state.notificationsEnabled && !meetupNotifier.hasNotificationPermission()
     }
 
     /** Une o saca al usuario de la quedada; al unirse lanza la notificación (si procede). */
     fun onJoinOrLeaveClick() {
-        val meetup = uiState.value.meetup?.meetup ?: return
+        val detail = uiState.value.meetup ?: return
+        val meetup = detail.meetup
+        if (operation.value.first) return
+        operation.value = true to null
         viewModelScope.launch {
-            val isJoining = !meetup.joined
-            meetupRepository.setJoined(meetupId, isJoining)
-
-            // Se avisa solo si las notificaciones están activadas en ajustes (y el notifier comprueba el permiso)
-            if (isJoining && settingsRepository.notificationsEnabled.first()) {
-                meetupNotifier.notifyJoined(meetupId, meetup.title, formatMeetupDate(meetup.dateMillis))
-            }
+            try {
+                val isJoining = !detail.isJoined
+                meetupRepository.setJoined(meetupId, isJoining)
+                if (isJoining && settingsRepository.notificationsEnabled.first()) {
+                    meetupNotifier.notifyJoined(meetupId, meetup.title, formatMeetupDate(meetup.dateMillis))
+                }
+                operation.value = false to null
+            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { operation.value = false to "No se pudo actualizar tu participación. Inténtalo de nuevo." }
         }
     }
 }

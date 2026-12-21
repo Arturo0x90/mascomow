@@ -24,6 +24,9 @@ class MockDataCallback : RoomDatabase.Callback() {
         MockData.dogs.forEach { db.insertDog(it) }
         MockData.reviews.forEach { db.insertReview(it) }
         MockData.meetups.forEach { db.insertMeetup(it) }
+        // Asistentes de ejemplo: cuentas reales de los datos iniciales, incluido el organizador.
+        db.execSQL("INSERT INTO meetup_attendance SELECT m.id, d.ownerId FROM meetups m JOIN dogs d ON d.id = m.creatorDogId")
+        db.execSQL("INSERT OR IGNORE INTO meetup_attendance SELECT m.id, u.id FROM meetups m CROSS JOIN users u WHERE u.id > 1 AND u.id <= m.id + 2")
     }
 
     // --- Inserciones: los nombres de tabla y columna coinciden con las entidades ---
@@ -47,6 +50,9 @@ class MockDataCallback : RoomDatabase.Callback() {
             put("size", dog.size.name) // igual que hace el TypeConverter
             put("latitude", dog.latitude)
             put("longitude", dog.longitude)
+            put("geoX", com.mascomow.data.local.entity.GeoPoint.x(dog.latitude, dog.longitude))
+            put("geoY", com.mascomow.data.local.entity.GeoPoint.y(dog.latitude, dog.longitude))
+            put("geoZ", com.mascomow.data.local.entity.GeoPoint.z(dog.latitude))
             put("photoRes", dog.photoRes)
             put("photoName", "dog_photo_${dog.id}")
             putNull("photoUri")
@@ -70,6 +76,9 @@ class MockDataCallback : RoomDatabase.Callback() {
             put("title", meetup.title)
             put("latitude", meetup.latitude)
             put("longitude", meetup.longitude)
+            put("geoX", com.mascomow.data.local.entity.GeoPoint.x(meetup.latitude, meetup.longitude))
+            put("geoY", com.mascomow.data.local.entity.GeoPoint.y(meetup.latitude, meetup.longitude))
+            put("geoZ", com.mascomow.data.local.entity.GeoPoint.z(meetup.latitude))
             // Fecha relativa a hoy: así las quedadas siempre están en el futuro
             put("dateMillis", java.time.LocalDate.now().plusDays(meetup.inDays).atTime(meetup.atHour.toInt(), 0)
                 .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())

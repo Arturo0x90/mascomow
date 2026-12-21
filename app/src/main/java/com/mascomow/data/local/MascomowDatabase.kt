@@ -29,8 +29,9 @@ import com.mascomow.data.local.entity.UserEntity
         DogEntity::class,
         ReviewEntity::class,
         MeetupEntity::class,
+        com.mascomow.data.local.entity.MeetupAttendance::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -51,12 +52,46 @@ abstract class MascomowDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (table in listOf("dogs", "meetups")) {
+                    for (column in listOf("geoX", "geoY", "geoZ")) {
+                        db.execSQL("ALTER TABLE $table ADD COLUMN $column REAL NOT NULL DEFAULT 0")
+                    }
+                    db.query("SELECT id, latitude, longitude FROM $table").use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val lat = cursor.getDouble(1)
+                            val lon = cursor.getDouble(2)
+                            db.execSQL("UPDATE $table SET geoX = ?, geoY = ?, geoZ = ? WHERE id = ?",
+                                arrayOf<Any>(com.mascomow.data.local.entity.GeoPoint.x(lat, lon),
+                                    com.mascomow.data.local.entity.GeoPoint.y(lat, lon),
+                                    com.mascomow.data.local.entity.GeoPoint.z(lat), cursor.getLong(0)))
+                        }
+                    }
+                }
+                db.execSQL("""CREATE TABLE IF NOT EXISTS meetup_attendance (
+                    meetupId INTEGER NOT NULL, userId INTEGER NOT NULL,
+                    PRIMARY KEY(meetupId, userId),
+                    FOREIGN KEY(meetupId) REFERENCES meetups(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(userId) REFERENCES users(id) ON UPDATE NO ACTION ON DELETE CASCADE)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_meetup_attendance_userId ON meetup_attendance(userId)")
+                db.execSQL("INSERT INTO meetup_attendance SELECT m.id, d.ownerId FROM meetups m JOIN dogs d ON d.id = m.creatorDogId")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE meetups ADD COLUMN photoUri TEXT")
+                db.execSQL("ALTER TABLE meetups ADD COLUMN locationLabel TEXT")
+            }
+        }
+
         private const val DATABASE_NAME = "mascomow.db"
 
         /** Construye la base de datos; la primera vez que se crea, el callback inserta los datos mock. */
         fun create(context: Context): MascomowDatabase =
             Room.databaseBuilder(context, MascomowDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(MockDataCallback())
                 .build()
     }

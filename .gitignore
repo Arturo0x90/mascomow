@@ -9,3 +9,15 @@ captures/
 .cxx/
 SSH_KEY.md
 *.pdf
+
+# Documentación de entrega privada
+/entregable/
+
+# Toda la documentación permanece únicamente en local
+/docs/
+*.md
+*.docx
+*.doc
+*.odt
+*.pptx
+*.ppt

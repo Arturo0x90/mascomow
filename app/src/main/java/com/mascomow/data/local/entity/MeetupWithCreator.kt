@@ -6,4 +6,9 @@ import androidx.room.Embedded
 data class MeetupWithCreator(
     @Embedded val meetup: MeetupEntity,
     val creatorDogName: String,
+    val creatorPhotoName: String = "dog_photo_1",
+    val creatorPhotoUri: String? = null,
+    val participantCount: Int = 0,
+    val isJoined: Boolean = false,
+    val outsideRadius: Boolean = false,
 )

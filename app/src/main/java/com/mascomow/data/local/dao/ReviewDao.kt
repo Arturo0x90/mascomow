@@ -14,6 +14,18 @@ interface ReviewDao {
     @Insert
     suspend fun insert(review: ReviewEntity): Long
 
+    @Query("SELECT id FROM reviews WHERE dogId = :dogId AND authorUserId = :authorId LIMIT 1")
+    suspend fun findRating(dogId: Long, authorId: Long): Long?
+
+    @Query("UPDATE reviews SET score = :score, comment = :comment WHERE dogId = :dogId AND authorUserId = :authorId")
+    suspend fun updateRating(dogId: Long, authorId: Long, score: Int, comment: String)
+
+    @androidx.room.Transaction
+    suspend fun saveRating(dogId: Long, authorId: Long, score: Int, comment: String) {
+        if (findRating(dogId, authorId) == null) insert(ReviewEntity(dogId = dogId, authorUserId = authorId, score = score, comment = comment))
+        else updateRating(dogId, authorId, score, comment)
+    }
+
     /** Valoraciones de un perro, las más recientes primero, con el nombre del autor. */
     @Query(
         """

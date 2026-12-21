@@ -34,4 +34,10 @@ data class DogEntity(
     @androidx.room.ColumnInfo(defaultValue = "'dog_photo_1'")
     val photoName: String = "dog_photo_1",
     val photoUri: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val geoX: Double = GeoPoint.x(latitude, longitude),
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val geoY: Double = GeoPoint.y(latitude, longitude),
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val geoZ: Double = GeoPoint.z(latitude),
 )

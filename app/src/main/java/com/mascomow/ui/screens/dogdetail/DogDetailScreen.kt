@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,7 +58,30 @@ fun DogDetailScreen(
     viewModel: DogDetailViewModel = koinViewModel(parameters = { parametersOf(dogId) }),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    DogDetailContent(uiState = uiState, onBack = onBack, modifier = modifier)
+    val editor by viewModel.editorState.collectAsStateWithLifecycle()
+    if (editor.open) {
+        AlertDialog(onDismissRequest = viewModel::onCancelRating, title = { Text("Valorar sociabilidad") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${editor.score} de 5 estrellas")
+                    StarRating(score = editor.score.toDouble())
+                    Slider(value = editor.score.toFloat(), onValueChange = {
+                        viewModel.onRatingChange(it.toInt(), editor.comment)
+                    }, valueRange = 1f..5f, steps = 3, enabled = !editor.saving)
+                    OutlinedTextField(value = editor.comment, onValueChange = {
+                        viewModel.onRatingChange(editor.score, it)
+                    }, label = { Text("Tu experiencia con este perro") }, enabled = !editor.saving,
+                        supportingText = { Text("${editor.comment.length}/1000") })
+                    editor.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::onSaveRating, enabled = !editor.saving) {
+                Text(if (editor.saving) "Guardando…" else "Guardar")
+            } },
+            dismissButton = { TextButton(onClick = viewModel::onCancelRating, enabled = !editor.saving) { Text("Cancelar") } })
+    }
+    DogDetailContent(uiState = uiState, onBack = onBack, modifier = modifier, onRate = viewModel::onRate,
+        ratingSaved = editor.saved)
 }
 
 @Composable
@@ -61,6 +89,8 @@ fun DogDetailContent(
     uiState: DogDetailUiState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onRate: () -> Unit = {},
+    ratingSaved: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier,
@@ -76,7 +106,8 @@ fun DogDetailContent(
             dog == null -> Box(Modifier.fillMaxSize().padding(innerPadding), Alignment.Center) {
                 Text(stringResource(R.string.dog_not_found))
             }
-            else -> DogDetailList(dog = dog, reviews = uiState.reviews, modifier = Modifier.padding(innerPadding))
+            else -> DogDetailList(dog = dog, reviews = uiState.reviews, modifier = Modifier.padding(innerPadding),
+                canRate = uiState.canRate, hasReview = uiState.ownReview != null, onRate = onRate, ratingSaved = ratingSaved)
         }
     }
 }
@@ -87,6 +118,10 @@ private fun DogDetailList(
     dog: DogWithReputation,
     reviews: List<ReviewWithAuthor>,
     modifier: Modifier = Modifier,
+    canRate: Boolean = false,
+    hasReview: Boolean = false,
+    onRate: () -> Unit = {},
+    ratingSaved: Boolean = false,
 ) {
     // En pantallas anchas la lista se limita a 720 dp y se centra, para que no quede estirada
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -96,6 +131,12 @@ private fun DogDetailList(
             contentPadding = PaddingValues(16.dp),
         ) {
             item { DogHeader(dog) }
+            if (canRate) {
+                item { Button(onClick = onRate, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (hasReview) "Editar mi valoración" else "Valorar a este perro")
+                } }
+            }
+            if (ratingSaved) { item { Text("Valoración guardada.") } }
             item {
                 Text(
                     text = stringResource(R.string.reviews_title),

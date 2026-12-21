@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,6 +101,7 @@ fun MeetupDetailContent(
                 distanceKm = uiState.distanceKm,
                 onJoinOrLeaveClick = onJoinOrLeaveClick,
                 modifier = Modifier.padding(innerPadding),
+                busy = uiState.busy, error = uiState.error,
             )
         }
     }
@@ -111,6 +113,8 @@ private fun MeetupInfo(
     distanceKm: Double?,
     onJoinOrLeaveClick: () -> Unit,
     modifier: Modifier = Modifier,
+    busy: Boolean = false,
+    error: String? = null,
 ) {
     val meetup = meetupWithCreator.meetup
     Column(
@@ -124,6 +128,10 @@ private fun MeetupInfo(
             modifier = Modifier.widthIn(max = 560.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            com.mascomow.ui.components.DogPhoto(photoName = meetupWithCreator.creatorPhotoName,
+                photoUri = meetup.photoUri ?: meetupWithCreator.creatorPhotoUri, description = "Imagen de ${meetup.title}",
+                modifier = Modifier.fillMaxWidth().then(Modifier.height(180.dp)))
+            Text("${meetupWithCreator.participantCount} asistentes")
             Text(meetup.title, style = MaterialTheme.typography.headlineMedium)
             Text(formatMeetupDate(meetup.dateMillis), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -131,7 +139,7 @@ private fun MeetupInfo(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                stringResource(R.string.meetup_place, meetup.latitude, meetup.longitude),
+                meetup.locationLabel ?: stringResource(R.string.meetup_place, meetup.latitude, meetup.longitude),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -143,11 +151,14 @@ private fun MeetupInfo(
                 )
             }
 
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
             // Mismo botón en dos estados: "Unirme" (relleno) o "Salir" (contorno)
-            if (meetup.joined) {
+            if (meetupWithCreator.isJoined) {
                 Text(stringResource(R.string.meetup_joined), style = MaterialTheme.typography.titleSmall)
                 OutlinedButton(
                     onClick = onJoinOrLeaveClick,
+                    enabled = !busy,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -156,6 +167,7 @@ private fun MeetupInfo(
             } else {
                 Button(
                     onClick = onJoinOrLeaveClick,
+                    enabled = !busy,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp),

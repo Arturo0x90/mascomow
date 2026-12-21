@@ -11,6 +11,7 @@ data class DogWithReputation(
     @Embedded val dog: DogEntity,
     val averageScore: Double?,
     val reviewCount: Int,
+    val outsideRadius: Boolean = false,
 ) {
     /** Etiqueta de carácter derivada de la media (se calcula, tampoco se guarda). */
     val temperament: Temperament

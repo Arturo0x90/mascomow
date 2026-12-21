@@ -13,7 +13,7 @@ SSH_KEY.md
 # Documentación de entrega privada
 /entregable/
 
-# Toda la documentación permanece únicamente en local
+# Documentación privada; únicamente se publica el README
 /docs/
 *.md
 *.docx
@@ -21,3 +21,6 @@ SSH_KEY.md
 *.odt
 *.pptx
 *.ppt
+
+# README público del proyecto
+!/README.md

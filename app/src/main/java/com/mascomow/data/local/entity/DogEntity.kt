@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 
 /**
  * Tabla "dogs": un perro y su dueño (relación 1 usuario → N perros; en la app cada usuario tiene uno).
- * [photoRes] es el id de un drawable de la app (R.drawable.xxx), suficiente para datos mock.
+ * [photoRes] es una columna heredada que se conserva al migrar; la UI usa [photoName] y [photoUri].
  * Si se borra el usuario, se borran sus perros (CASCADE).
  */
 @Entity(
@@ -31,4 +31,7 @@ data class DogEntity(
     val latitude: Double,
     val longitude: Double,
     val photoRes: Int,
+    @androidx.room.ColumnInfo(defaultValue = "'dog_photo_1'")
+    val photoName: String = "dog_photo_1",
+    val photoUri: String? = null,
 )

@@ -36,6 +36,7 @@ import com.mascomow.data.local.entity.DogSize
 import com.mascomow.data.local.entity.DogWithReputation
 import com.mascomow.data.local.entity.ReviewEntity
 import com.mascomow.data.local.entity.ReviewWithAuthor
+import com.mascomow.ui.components.DogPhoto
 import com.mascomow.ui.components.MascomowTopBar
 import com.mascomow.ui.components.StarRating
 import com.mascomow.ui.components.labelRes
@@ -114,10 +115,9 @@ private fun DogDetailList(
 private fun DogHeader(dogWithReputation: DogWithReputation) {
     val dog = dogWithReputation.dog
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Image(
-            painter = painterResource(dog.photoRes),
-            contentDescription = stringResource(R.string.dog_photo_description, dog.name),
-            contentScale = ContentScale.Crop,
+        DogPhoto(
+            photoName = dog.photoName, photoUri = dog.photoUri,
+            description = stringResource(R.string.dog_photo_description, dog.name),
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.6f),

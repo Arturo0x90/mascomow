@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import com.mascomow.ui.components.SearchSummary
+import com.mascomow.ui.components.SearchEmptyState
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +47,7 @@ import org.koin.androidx.compose.koinViewModel
 fun MeetupsScreen(
     onMeetupClick: (meetupId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onChangeLocation: () -> Unit = {},
     viewModel: MeetupsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -52,7 +56,8 @@ fun MeetupsScreen(
 
     // rememberSaveable: recuerda que ya se preguntó, incluso tras girar la pantalla
     var alreadyAsked by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(uiState.useManualLocation) {
+        if (uiState.useManualLocation) return@LaunchedEffect
         val hasPermission = viewModel.onScreenShown()
         // La primera vez que se entra sin permiso, se muestra el diálogo del sistema
         if (!hasPermission && !alreadyAsked) {
@@ -66,6 +71,8 @@ fun MeetupsScreen(
         onRequestPermission = requestPermission,
         onMeetupClick = onMeetupClick,
         modifier = modifier,
+        onExpandRadius = viewModel::onExpandRadius,
+        onChangeLocation = onChangeLocation,
     )
 }
 
@@ -75,7 +82,13 @@ fun MeetupsContent(
     onRequestPermission: () -> Unit,
     onMeetupClick: (meetupId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onExpandRadius: () -> Unit = {},
+    onChangeLocation: () -> Unit = {},
 ) {
+    if (uiState.isLoading) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
     // En pantallas anchas la lista se limita a 720 dp y se centra, para que no quede estirada
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -86,17 +99,20 @@ fun MeetupsContent(
             item {
                 Text(stringResource(R.string.screen_meetups), style = MaterialTheme.typography.headlineMedium)
             }
-            item { LocationSection(uiState = uiState, onRequestPermission = onRequestPermission) }
             item {
-                // Crear quedadas queda fuera del alcance: botón deshabilitado con la etiqueta "Próximamente"
-                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.meetups_create_coming_soon))
+                SearchSummary(uiState.manualLocationLabel.takeIf { uiState.useManualLocation }, uiState.myLocation != null, uiState.radiusKm,
+                    stringResource(R.string.meetups_results, uiState.meetups.size))
+            }
+            if (!uiState.useManualLocation) {
+                item { LocationSection(uiState = uiState, onRequestPermission = onRequestPermission) }
+            }
+            if (uiState.meetups.isEmpty()) {
+                item {
+                    SearchEmptyState(stringResource(R.string.meetups_empty, uiState.radiusKm),
+                        uiState.radiusKm, onExpandRadius, onChangeLocation)
                 }
             }
 
-            if (uiState.meetups.isEmpty()) {
-                item { Text(stringResource(R.string.meetups_empty, uiState.radiusKm)) }
-            }
             items(uiState.meetups, key = { it.meetup.meetup.id }) { item ->
                 MeetupCard(item = item, onClick = { onMeetupClick(item.meetup.meetup.id) })
             }
@@ -121,9 +137,10 @@ private fun LocationSection(uiState: MeetupsUiState, onRequestPermission: () -> 
             buttonLabel = stringResource(R.string.location_grant),
             onButtonClick = onRequestPermission,
         )
-        LocationStatus.UNAVAILABLE -> Text(
-            text = stringResource(R.string.location_unavailable),
-            color = MaterialTheme.colorScheme.error,
+        LocationStatus.UNAVAILABLE -> LocationBanner(
+            message = stringResource(R.string.location_unavailable),
+            buttonLabel = stringResource(R.string.location_retry),
+            onButtonClick = onRequestPermission,
         )
     }
 }
@@ -161,7 +178,7 @@ private fun MeetupsContentPreview() {
     MascomowTheme {
         MeetupsContent(
             uiState = MeetupsUiState(
-                locationStatus = LocationStatus.AVAILABLE,
+                isLoading = false,                locationStatus = LocationStatus.AVAILABLE,
                 myLocation = UserLocation(37.99, -1.13),
                 meetups = listOf(MeetupItem(MeetupWithCreator(meetup, "Kira"), distanceKm = 1.2)),
             ),

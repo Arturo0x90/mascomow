@@ -10,6 +10,11 @@ import kotlinx.coroutines.flow.Flow
  */
 class SettingsRepository(private val sessionDataStore: SessionDataStore) {
 
+    val searchLocation = sessionDataStore.searchLocation
+    suspend fun setUseManualLocation(enabled: Boolean) = sessionDataStore.setUseManualLocation(enabled)
+    suspend fun saveManualLocation(latitude: Double, longitude: Double, label: String) =
+        sessionDataStore.saveManualLocation(latitude, longitude, label)
+
     val searchRadiusKm: Flow<Int> = sessionDataStore.searchRadiusKm
     val notificationsEnabled: Flow<Boolean> = sessionDataStore.notificationsEnabled
 

@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,22 +30,24 @@ import com.mascomow.ui.theme.MascomowTheme
 fun DogCard(
     name: String,
     breed: String,
-    photoRes: Int,
     averageScore: Double?,
     distanceKm: Double?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    photoName: String = "dog_photo_1",
+    photoUri: String? = null,
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Image(
-            painter = painterResource(photoRes),
-            contentDescription = stringResource(R.string.dog_photo_description, name),
-            contentScale = ContentScale.Crop,
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        DogPhoto(
+            photoName = photoName, photoUri = photoUri,
+            description = stringResource(R.string.dog_photo_description, name),
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.3f),
         )
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 breed,
@@ -68,6 +73,6 @@ fun DogCard(
 @Composable
 private fun DogCardPreview() {
     MascomowTheme {
-        DogCard("Toby", "Beagle", R.drawable.dog_photo_1, 4.3, 2.4, onClick = {})
+        DogCard("Toby", "Beagle", 4.3, 2.4, onClick = {}, photoName = "dog_photo_2")
     }
 }

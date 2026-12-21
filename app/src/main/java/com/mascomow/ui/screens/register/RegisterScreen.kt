@@ -12,9 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mascomow.R
 import com.mascomow.data.local.entity.DogSize
+import com.mascomow.ui.components.DogSizeSelector
 import com.mascomow.ui.components.FormTextField
 import com.mascomow.ui.components.labelRes
 import com.mascomow.ui.theme.MascomowTheme
@@ -132,23 +130,6 @@ fun RegisterContent(
             }
             TextButton(onClick = onBackToLogin, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(R.string.register_go_to_login))
-            }
-        }
-    }
-}
-
-/** Selector de una sola opción entre los tres tamaños. */
-@Composable
-private fun DogSizeSelector(selected: DogSize, onSelected: (DogSize) -> Unit) {
-    val sizes = DogSize.entries
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        sizes.forEachIndexed { index, size ->
-            SegmentedButton(
-                selected = size == selected,
-                onClick = { onSelected(size) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = sizes.size),
-            ) {
-                Text(stringResource(size.labelRes()))
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.mascomow.ui.navigateToTopLevel
 import com.mascomow.ui.screens.dogdetail.DogDetailScreen
 import com.mascomow.ui.screens.home.HomeScreen
 import com.mascomow.ui.screens.login.LoginScreen
@@ -42,7 +43,8 @@ fun MascomowNavHost(
             )
         }
         composable<Home> {
-            HomeScreen(onDogClick = { dogId -> navController.navigate(DogDetail(dogId)) })
+            HomeScreen(onDogClick = { dogId -> navController.navigate(DogDetail(dogId)) },
+                onChangeLocation = { navController.navigateToTopLevel(TopLevelDestination.PROFILE) })
         }
         composable<DogDetail> { backStackEntry ->
             // toRoute() reconstruye la data class con los argumentos recibidos
@@ -50,7 +52,8 @@ fun MascomowNavHost(
             DogDetailScreen(dogId = route.dogId, onBack = { navController.popBackStack() })
         }
         composable<Meetups> {
-            MeetupsScreen(onMeetupClick = { meetupId -> navController.navigate(MeetupDetail(meetupId)) })
+            MeetupsScreen(onMeetupClick = { meetupId -> navController.navigate(MeetupDetail(meetupId)) },
+                onChangeLocation = { navController.navigateToTopLevel(TopLevelDestination.PROFILE) })
         }
         composable<MeetupDetail> { backStackEntry ->
             val route = backStackEntry.toRoute<MeetupDetail>()

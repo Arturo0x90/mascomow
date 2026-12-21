@@ -52,7 +52,7 @@ val appModule = module {
     viewModel { RegisterViewModel(authRepository = get()) }
     viewModel { HomeViewModel(dogRepository = get(), settingsRepository = get(), locationProvider = get()) }
     viewModel { MeetupsViewModel(meetupRepository = get(), settingsRepository = get(), locationProvider = get()) }
-    viewModel { ProfileViewModel(authRepository = get(), dogRepository = get(), settingsRepository = get()) }
+    viewModel { ProfileViewModel(authRepository = get(), dogRepository = get(), settingsRepository = get(), locationProvider = get()) }
     // Este ViewModel recibe un parámetro de la pantalla (el id del perro) además de lo que inyecta Koin
     viewModel { (dogId: Long) -> DogDetailViewModel(dogId = dogId, dogRepository = get()) }
 

@@ -8,6 +8,7 @@ import com.mascomow.data.repository.DogRepository
 import com.mascomow.data.repository.SettingsRepository
 import com.mascomow.device.LocationProvider
 import com.mascomow.device.UserLocation
+import com.mascomow.device.NearbySearch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +26,8 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val mySize: DogSize? = null,
     val radiusKm: Int = 10,
+    val useManualLocation: Boolean = true,
+    val manualLocationLabel: String = "Murcia",
     val locationAvailable: Boolean = false,
     val dogs: List<HomeDog> = emptyList(),
 )
@@ -38,9 +41,11 @@ data class HomeUiState(
  */
 class HomeViewModel(
     dogRepository: DogRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val locationProvider: LocationProvider,
 ) : ViewModel() {
+
+    fun onExpandRadius() { viewModelScope.launch { settingsRepository.setSearchRadiusKm(50) } }
 
     private val myLocation = MutableStateFlow<UserLocation?>(null)
 
@@ -49,11 +54,15 @@ class HomeViewModel(
         dogRepository.observeCompatibleDogs(),
         settingsRepository.searchRadiusKm,
         myLocation,
-    ) { myDog, compatibleDogs, radiusKm, location ->
+        settingsRepository.searchLocation,
+    ) { myDog, compatibleDogs, radiusKm, deviceLocation, searchLocation ->
+        val location = if (searchLocation.useManualLocation) UserLocation(searchLocation.latitude, searchLocation.longitude) else deviceLocation
         HomeUiState(
             isLoading = false,
             mySize = myDog?.dog?.size,
             radiusKm = radiusKm,
+            useManualLocation = searchLocation.useManualLocation,
+            manualLocationLabel = searchLocation.label,
             locationAvailable = location != null,
             dogs = dogsNearby(compatibleDogs, location, radiusKm),
         )
@@ -79,11 +88,8 @@ class HomeViewModel(
         location: UserLocation?,
         radiusKm: Int,
     ): List<HomeDog> {
-        if (location == null) return dogs.map { HomeDog(it, distanceKm = null) }
-
-        return dogs
-            .map { HomeDog(it, locationProvider.distanceKm(location, it.dog.latitude, it.dog.longitude)) }
-            .filter { (it.distanceKm ?: 0.0) <= radiusKm }
-            .sortedBy { it.distanceKm }
+        return NearbySearch.withinRadius(dogs, location, radiusKm) {
+            UserLocation(it.dog.latitude, it.dog.longitude)
+        }.map { (dog, distance) -> HomeDog(dog, distance) }
     }
 }

@@ -7,6 +7,7 @@ import com.mascomow.data.repository.MeetupRepository
 import com.mascomow.data.repository.SettingsRepository
 import com.mascomow.device.LocationProvider
 import com.mascomow.device.UserLocation
+import com.mascomow.device.NearbySearch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +28,12 @@ enum class LocationStatus {
 data class MeetupItem(val meetup: MeetupWithCreator, val distanceKm: Double?)
 
 data class MeetupsUiState(
+    val isLoading: Boolean = true,
     val locationStatus: LocationStatus = LocationStatus.LOADING,
     val myLocation: UserLocation? = null,
     val radiusKm: Int = 10,
+    val useManualLocation: Boolean = true,
+    val manualLocationLabel: String = "Murcia",
     val meetups: List<MeetupItem> = emptyList(),
 )
 
@@ -40,11 +44,13 @@ data class MeetupsUiState(
  */
 class MeetupsViewModel(
     meetupRepository: MeetupRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val locationProvider: LocationProvider,
 ) : ViewModel() {
 
     private val locationStatus = MutableStateFlow(LocationStatus.LOADING)
+    fun onExpandRadius() { viewModelScope.launch { settingsRepository.setSearchRadiusKm(50) } }
+
     private val myLocation = MutableStateFlow<UserLocation?>(null)
 
     val uiState: StateFlow<MeetupsUiState> = combine(
@@ -52,9 +58,13 @@ class MeetupsViewModel(
         settingsRepository.searchRadiusKm,
         myLocation,
         locationStatus,
-    ) { meetups, radiusKm, location, status ->
+        settingsRepository.searchLocation,
+    ) { meetups, radiusKm, deviceLocation, status, searchLocation ->
+        val location = if (searchLocation.useManualLocation) UserLocation(searchLocation.latitude, searchLocation.longitude) else deviceLocation
         MeetupsUiState(
-            locationStatus = status,
+            isLoading = false,            locationStatus = if (searchLocation.useManualLocation) LocationStatus.AVAILABLE else status,
+            useManualLocation = searchLocation.useManualLocation,
+            manualLocationLabel = searchLocation.label,
             myLocation = location,
             radiusKm = radiusKm,
             meetups = nearbyMeetups(meetups, location, radiusKm),
@@ -98,12 +108,8 @@ class MeetupsViewModel(
         location: UserLocation?,
         radiusKm: Int,
     ): List<MeetupItem> {
-        // Sin ubicación: degradación elegante, mostramos todas sin distancia
-        if (location == null) return meetups.map { MeetupItem(it, distanceKm = null) }
-
-        return meetups
-            .map { MeetupItem(it, locationProvider.distanceKm(location, it.meetup.latitude, it.meetup.longitude)) }
-            .filter { (it.distanceKm ?: 0.0) <= radiusKm }
-            .sortedBy { it.distanceKm }
+        return NearbySearch.withinRadius(meetups, location, radiusKm) {
+            UserLocation(it.meetup.latitude, it.meetup.longitude)
+        }.map { (meetup, distance) -> MeetupItem(meetup, distance) }
     }
 }

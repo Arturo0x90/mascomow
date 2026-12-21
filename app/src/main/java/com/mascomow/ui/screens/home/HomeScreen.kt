@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
+import com.mascomow.ui.components.SearchSummary
+import com.mascomow.ui.components.SearchEmptyState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,19 +41,24 @@ import org.koin.androidx.compose.koinViewModel
 fun HomeScreen(
     onDogClick: (dogId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onChangeLocation: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val requestPermission = rememberLocationPermissionRequester(onResult = viewModel::onLocationPermissionResult)
 
     // Cada vez que Home se muestra, intentamos refrescar la ubicación
-    LaunchedEffect(Unit) { viewModel.onScreenShown() }
+    LaunchedEffect(uiState.useManualLocation) {
+        if (!uiState.useManualLocation) viewModel.onScreenShown()
+    }
 
     HomeContent(
         uiState = uiState,
         onDogClick = onDogClick,
         onRequestLocationPermission = requestPermission,
         modifier = modifier,
+        onExpandRadius = viewModel::onExpandRadius,
+        onChangeLocation = onChangeLocation,
     )
 }
 
@@ -61,6 +68,8 @@ fun HomeContent(
     onDogClick: (dogId: Long) -> Unit,
     onRequestLocationPermission: () -> Unit,
     modifier: Modifier = Modifier,
+    onExpandRadius: () -> Unit = {},
+    onChangeLocation: () -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -95,6 +104,11 @@ fun HomeContent(
             }
         }
 
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            SearchSummary(uiState.manualLocationLabel.takeIf { uiState.useManualLocation }, uiState.locationAvailable, uiState.radiusKm,
+                stringResource(R.string.home_results, uiState.dogs.size))
+        }
+
         // Sin ubicación la app funciona igual, pero avisamos de lo que se pierde
         if (!uiState.locationAvailable) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -108,12 +122,11 @@ fun HomeContent(
 
         if (uiState.dogs.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(R.string.home_empty),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(vertical = 48.dp),
+                SearchEmptyState(
+                    message = stringResource(R.string.home_empty),
+                    radiusKm = uiState.radiusKm,
+                    onExpandRadius = onExpandRadius,
+                    onChangeLocation = onChangeLocation,
                 )
             }
         }
@@ -124,7 +137,8 @@ fun HomeContent(
             DogCard(
                 name = dog.name,
                 breed = dog.breed,
-                photoRes = dog.photoRes,
+                photoName = dog.photoName,
+                photoUri = dog.photoUri,
                 averageScore = homeDog.dogWithReputation.averageScore,
                 distanceKm = homeDog.distanceKm,
                 onClick = { onDogClick(dog.id) },

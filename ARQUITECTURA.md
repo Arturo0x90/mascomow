@@ -105,3 +105,14 @@ Resumen del patrón: **estado baja** (datos → UI) y **eventos suben** (UI → 
 - **¿Cómo se evita apilar pestañas?** `navigateToTopLevel` usa `popUpTo(Home) { saveState }`, `launchSingleTop` y `restoreState`.
 - **¿Cómo se crean los datos mock?** `MockDataCallback.onCreate` (un `RoomDatabase.Callback`) inserta con SQL directo
   la primera vez que se crea la base de datos.
+
+## Mejoras de perfiles y búsqueda
+
+- El perfil mantiene un borrador en `ProfileViewModel`: guardar valida y llama a `DogRepository.updateMyDog()`, que comprueba la sesión y actualiza Room. Cancelar no escribe. El tamaño guardado reactiva la consulta de perros compatibles.
+- `photoName` identifica los drawables por nombre; `photoUri` permite una foto de la galería. La migración 1 → 2 añade esas columnas sin borrar los registros. `photoRes` se conserva como columna heredada, pero ya no se usa para resolver la foto en pantalla.
+- DataStore guarda conjuntamente latitud, longitud y etiqueta de la ubicación manual. Inicio y Quedadas eligen ese punto o el sensor según el mismo ajuste. Se aplican distancias y radio con `NearbySearch`, una función compartida y comprobada con pruebas de regresión.
+- Los flujos de preferencias usan `distinctUntilChanged()`: cambiar el radio no vuelve a emitir la misma sesión ni reinicia sus consultas de Room.
+- La búsqueda opcional de ciudad/dirección está envuelta en `LocationProvider`. Las coordenadas manuales no dependen de Internet ni del permiso de ubicación. El sensor tiene un tiempo de espera de 10 segundos; si no responde, se conserva la navegación y se muestran los resultados sin distancias.
+- Las listas indican la fuente de ubicación, el radio y el número de resultados. Si no hay resultados, ofrecen ampliar el radio o cambiar la ubicación. Se mantienen los siete destinos, MVVM, Repository, Koin, Material 3, el diseño adaptativo y las funciones de ubicación y notificaciones.
+
+Los editores de perro y ubicación usan `TextFieldState` para procesar la escritura de forma síncrona. Al pulsar Guardar transfieren el texto actual al ViewModel antes de validar y persistir; esto evita perder caracteres al escribir rápido.

@@ -25,9 +25,11 @@ fun FormTextField(
     @StringRes errorRes: Int? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     isPassword: Boolean = false,
+    enabled: Boolean = true,
 ) {
     OutlinedTextField(
         value = value,
+        enabled = enabled,
         onValueChange = onValueChange,
         label = { Text(stringResource(label)) },
         isError = errorRes != null,

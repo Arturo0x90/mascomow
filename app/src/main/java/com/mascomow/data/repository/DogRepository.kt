@@ -9,6 +9,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
+import com.mascomow.data.local.entity.DogSize
 
 /**
  * Repositorio de perros y valoraciones.
@@ -38,6 +40,13 @@ class DogRepository(
                 dogDao.observeCompatibleDogs(size = myDog.dog.size, excludedOwnerId = myDog.dog.ownerId)
             }
         }
+
+    suspend fun updateMyDog(dogId: Long, name: String, breed: String, size: DogSize,
+        photoName: String, photoUri: String?) {
+        require(name.isNotBlank() && breed.isNotBlank())
+        val ownerId = checkNotNull(sessionDataStore.loggedUserId.first())
+        check(dogDao.updateProfile(dogId, ownerId, name.trim(), breed.trim(), size, photoName, photoUri) == 1)
+    }
 
     fun observeDog(dogId: Long): Flow<DogWithReputation?> = dogDao.observeDog(dogId)
 

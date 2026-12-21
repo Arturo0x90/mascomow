@@ -1,10 +1,29 @@
 package com.mascomow.ui.screens.profile
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CardDefaults
+import com.mascomow.ui.components.DogPhoto
+import com.mascomow.ui.components.dogPhotos
+import com.mascomow.ui.components.FormTextField
+import com.mascomow.ui.components.DogSizeSelector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,17 +76,30 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val editor by viewModel.editorState.collectAsStateWithLifecycle()
+    val locationEditor by viewModel.locationEditorState.collectAsStateWithLifecycle()
 
     LaunchedEffect(uiState.loggedOut) {
         if (uiState.loggedOut) onLoggedOut()
     }
 
     ProfileContent(
-        uiState = uiState,
+        uiState = uiState.copy(editor = editor, locationEditor = locationEditor),
         onRadiusChange = viewModel::onRadiusChange,
         onNotificationsChange = viewModel::onNotificationsChange,
         onLogoutClick = viewModel::onLogoutClick,
         modifier = modifier,
+        onEditDog = viewModel::onEditDog,
+        onDraftChange = viewModel::onDraftChange,
+        onSaveDog = viewModel::onSaveDog,
+        onCancelEdit = viewModel::onCancelEdit,
+        onUseManualLocationChange = viewModel::onUseManualLocationChange,
+        onEditLocation = viewModel::onEditLocation,
+        onLocationDraftChange = viewModel::onLocationDraftChange,
+        onFindLocation = viewModel::onFindLocation,
+        onSaveLocation = viewModel::onSaveLocation,
+        onCancelLocation = viewModel::onCancelLocation,
+        onPhotoError = viewModel::onPhotoError,
     )
 }
 
@@ -78,6 +110,17 @@ fun ProfileContent(
     onNotificationsChange: (Boolean) -> Unit,
     onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onEditDog: () -> Unit = {},
+    onDraftChange: (DogDraft) -> Unit = {},
+    onSaveDog: () -> Unit = {},
+    onCancelEdit: () -> Unit = {},
+    onUseManualLocationChange: (Boolean) -> Unit = {},
+    onEditLocation: () -> Unit = {},
+    onLocationDraftChange: (LocationDraft) -> Unit = {},
+    onFindLocation: () -> Unit = {},
+    onSaveLocation: () -> Unit = {},
+    onCancelLocation: () -> Unit = {},
+    onPhotoError: () -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -87,6 +130,7 @@ fun ProfileContent(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -102,11 +146,48 @@ fun ProfileContent(
 
             Text(stringResource(R.string.profile_my_dog), style = MaterialTheme.typography.titleMedium)
             MyDogCard(uiState.myDog)
+            if (uiState.editor.draft == null) {
+                Button(onClick = onEditDog, enabled = uiState.myDog != null, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.profile_edit_dog))
+                }
+                if (uiState.editor.saved) Text(stringResource(R.string.profile_saved),
+                    color = MaterialTheme.colorScheme.primary)
+            } else {
+                DogEditor(uiState.editor, onDraftChange, onSaveDog, onCancelEdit, onPhotoError)
+            }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
             Text(stringResource(R.string.profile_settings), style = MaterialTheme.typography.titleMedium)
-            RadiusSetting(radiusKm = uiState.searchRadiusKm, onRadiusChangeFinished = onRadiusChange)
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RadiusSetting(radiusKm = uiState.searchRadiusKm, onRadiusChangeFinished = onRadiusChange)
+                    Text(stringResource(R.string.settings_radius_hint), style = MaterialTheme.typography.bodySmall)
+                    HorizontalDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.settings_manual_location), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.settings_manual_location_hint), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(checked = uiState.searchLocation.useManualLocation, onCheckedChange = onUseManualLocationChange)
+                    }
+                }
+            }
+            if (uiState.searchLocation.useManualLocation) {
+                Text(stringResource(R.string.search_manual, uiState.searchLocation.label),
+                    style = MaterialTheme.typography.titleSmall)
+                Text("${uiState.searchLocation.latitude}, ${uiState.searchLocation.longitude}",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            if (uiState.locationEditor.draft == null) {
+                OutlinedButton(onClick = onEditLocation, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.search_change_location))
+                }
+                if (uiState.locationEditor.saved) Text(stringResource(R.string.location_saved),
+                    color = MaterialTheme.colorScheme.primary)
+            } else {
+                LocationEditor(uiState.locationEditor, onLocationDraftChange, onFindLocation, onSaveLocation, onCancelLocation)
+            }
             NotificationsSetting(enabled = uiState.notificationsEnabled, onCheckedChange = onNotificationsChange)
 
             OutlinedButton(
@@ -133,10 +214,10 @@ private fun MyDogCard(myDog: DogWithReputation?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Image(
-                painter = painterResource(myDog.dog.photoRes),
-                contentDescription = stringResource(R.string.dog_photo_description, myDog.dog.name),
-                contentScale = ContentScale.Crop,
+            DogPhoto(
+                photoName = myDog.dog.photoName,
+                photoUri = myDog.dog.photoUri,
+                description = stringResource(R.string.dog_photo_description, myDog.dog.name),
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape),
@@ -211,5 +292,118 @@ private fun ProfileContentPreview() {
             ),
             onRadiusChange = {}, onNotificationsChange = {}, onLogoutClick = {},
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DogEditor(
+    state: ProfileEditorState,
+    onChange: (DogDraft) -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    onPhotoError: () -> Unit,
+) {
+    val draft = state.draft ?: return
+    // TextFieldState procesa las teclas sin esperar a recomponer un Flow derivado.
+    val name = rememberTextFieldState(draft.name)
+    val breed = rememberTextFieldState(draft.breed)
+    val currentDraft = { draft.copy(name = name.text.toString(), breed = breed.text.toString()) }
+    val context = LocalContext.current
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                onChange(currentDraft().copy(photoUri = uri.toString()))
+            } catch (_: SecurityException) { onPhotoError() }
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.profile_edit_dog), style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(state = name, label = { Text(stringResource(R.string.field_dog_name)) },
+                enabled = !state.saving, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(state = breed, label = { Text(stringResource(R.string.field_dog_breed)) },
+                enabled = !state.saving, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.field_dog_size))
+            DogSizeSelector(draft.size, { if (!state.saving) onChange(currentDraft().copy(size = it)) })
+            Text(stringResource(R.string.profile_choose_photo), style = MaterialTheme.typography.titleSmall)
+            DogPhoto(draft.photoName, draft.photoUri, stringResource(R.string.dog_photo_description, draft.name),
+                Modifier.size(100.dp).clip(CircleShape))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(dogPhotos) { index, photo ->
+                    val name = "dog_photo_${index + 1}"
+                    Card(onClick = { if (!state.saving) onChange(currentDraft().copy(photoName = name, photoUri = null)) },
+                        border = if (draft.photoName == name && draft.photoUri == null)
+                            BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null) {
+                        Image(painterResource(photo), stringResource(R.string.profile_sample_photo, index + 1),
+                            Modifier.size(64.dp), contentScale = ContentScale.Crop)
+                    }
+                }
+            }
+            OutlinedButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !state.saving) {
+                Text(stringResource(R.string.profile_gallery))
+            }
+            state.errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(onClick = onCancel, enabled = !state.saving) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = { onChange(currentDraft()); onSave() }, enabled = !state.saving) {
+                    Text(stringResource(if (state.saving) R.string.profile_saving else R.string.action_save))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocationEditor(state: LocationEditorState, onChange: (LocationDraft) -> Unit,
+    onFind: () -> Unit, onSave: () -> Unit, onCancel: () -> Unit) {
+    val draft = state.draft ?: return
+    val query = rememberTextFieldState(draft.query)
+    val latitude = rememberTextFieldState(draft.latitude)
+    val longitude = rememberTextFieldState(draft.longitude)
+    // Solo se sincronizan resultados programáticos (búsqueda), nunca cada pulsación.
+    LaunchedEffect(draft) {
+        query.edit { replace(0, length, draft.query) }
+        latitude.edit { replace(0, length, draft.latitude) }
+        longitude.edit { replace(0, length, draft.longitude) }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.search_change_location), style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(state = query, label = { Text(stringResource(R.string.location_address)) },
+                enabled = !state.saving && !state.searching, lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth())
+            OutlinedButton(onClick = { onChange(LocationDraft(query = query.text.toString())); onFind() },
+                enabled = query.text.isNotBlank() && !state.searching && !state.saving) {
+                Text(stringResource(if (state.searching) R.string.location_searching else R.string.location_find))
+            }
+            Text(stringResource(R.string.location_coordinates_hint), style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(state = latitude, label = { Text(stringResource(R.string.location_latitude)) },
+                enabled = !state.saving && !state.searching, lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(state = longitude, label = { Text(stringResource(R.string.location_longitude)) },
+                enabled = !state.saving && !state.searching, lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth())
+            state.errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(onClick = onCancel, enabled = !state.saving) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = {
+                    val lat = latitude.text.toString()
+                    val lon = longitude.text.toString()
+                    val coordinatesChanged = lat != draft.latitude || lon != draft.longitude
+                    val queryChanged = query.text.toString() != draft.query
+                    onChange(LocationDraft(
+                        query = if (coordinatesChanged) "" else query.text.toString(),
+                        latitude = if (queryChanged && !coordinatesChanged) "" else lat,
+                        longitude = if (queryChanged && !coordinatesChanged) "" else lon,
+                    ))
+                    onSave()
+                }, enabled = !state.saving && !state.searching) {
+                    Text(stringResource(if (state.saving) R.string.profile_saving else R.string.location_use))
+                }
+            }
+        }
     }
 }

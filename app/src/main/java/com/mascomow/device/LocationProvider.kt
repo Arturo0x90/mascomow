@@ -2,18 +2,24 @@ package com.mascomow.device
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.location.Geocoder
+import android.location.Address
+import android.os.Build
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.Location
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Posición del usuario (grados). Clase propia para que los ViewModels no dependan de android.location. */
 data class UserLocation(val latitude: Double, val longitude: Double)
+data class NamedLocation(val location: UserLocation, val label: String)
 
 /**
  * Envuelve el sensor de ubicación (FusedLocationProviderClient de Google Play Services).
@@ -42,23 +48,47 @@ class LocationProvider(private val context: Context) {
         if (!hasLocationPermission()) return null
 
         // Convertimos el callback de Google (Task) en una función suspend con "await" manual
-        return suspendCancellableCoroutine { continuation ->
+        return withTimeoutOrNull(10_000) { suspendCancellableCoroutine { continuation ->
             val cancellation = CancellationTokenSource()
             continuation.invokeOnCancellation { cancellation.cancel() }
 
             fusedClient
                 .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cancellation.token)
                 .addOnSuccessListener { location ->
-                    continuation.resume(location?.let { UserLocation(it.latitude, it.longitude) })
+                    if (continuation.isActive) continuation.resume(location?.let { UserLocation(it.latitude, it.longitude) })
                 }
-                .addOnFailureListener { continuation.resume(null) }
+                .addOnFailureListener { if (continuation.isActive) continuation.resume(null) }
+        } }
+    }
+
+    /** Búsqueda opcional por dirección. Las coordenadas manuales funcionan también sin red. */
+    @Suppress("DEPRECATION")
+    suspend fun findLocation(query: String): NamedLocation? {
+        if (query.isBlank() || !Geocoder.isPresent()) return null
+        val geocoder = Geocoder(context, java.util.Locale.getDefault())
+        val address = if (Build.VERSION.SDK_INT >= 33) {
+            withTimeoutOrNull(10_000) {
+                suspendCancellableCoroutine<Address?> { continuation ->
+                    geocoder.getFromLocationName(query, 1, object : Geocoder.GeocodeListener {
+                        override fun onGeocode(addresses: MutableList<Address>) {
+                            if (continuation.isActive) continuation.resume(addresses.firstOrNull())
+                        }
+                        override fun onError(errorMessage: String?) {
+                            if (continuation.isActive) continuation.resume(null)
+                        }
+                    })
+                }
+            }
+        } else {
+            withContext(Dispatchers.IO) { geocoder.getFromLocationName(query, 1)?.firstOrNull() }
+        }
+        return address?.let {
+            NamedLocation(UserLocation(it.latitude, it.longitude), it.locality ?: it.featureName ?: query.trim())
         }
     }
 
     /** Distancia en km, en línea recta, entre la ubicación del usuario y un punto. */
     fun distanceKm(from: UserLocation, latitude: Double, longitude: Double): Double {
-        val results = FloatArray(1) // distanceBetween devuelve el resultado en metros dentro del array
-        Location.distanceBetween(from.latitude, from.longitude, latitude, longitude, results)
-        return results[0] / 1000.0
+        return NearbySearch.distanceKm(from, latitude, longitude)
     }
 }

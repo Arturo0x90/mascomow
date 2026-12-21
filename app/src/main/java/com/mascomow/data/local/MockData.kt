@@ -7,7 +7,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mascomow.R
 import com.mascomow.data.local.entity.DogSize
 import com.mascomow.data.security.PasswordHasher
-import java.util.concurrent.TimeUnit
 
 /**
  * Se ejecuta UNA sola vez, justo cuando Room crea la base de datos por primera vez,
@@ -49,6 +48,8 @@ class MockDataCallback : RoomDatabase.Callback() {
             put("latitude", dog.latitude)
             put("longitude", dog.longitude)
             put("photoRes", dog.photoRes)
+            put("photoName", "dog_photo_${dog.id}")
+            putNull("photoUri")
         }
         insert("dogs", SQLiteDatabase.CONFLICT_ABORT, values)
     }
@@ -70,7 +71,8 @@ class MockDataCallback : RoomDatabase.Callback() {
             put("latitude", meetup.latitude)
             put("longitude", meetup.longitude)
             // Fecha relativa a hoy: así las quedadas siempre están en el futuro
-            put("dateMillis", System.currentTimeMillis() + TimeUnit.DAYS.toMillis(meetup.inDays) + TimeUnit.HOURS.toMillis(meetup.atHour))
+            put("dateMillis", java.time.LocalDate.now().plusDays(meetup.inDays).atTime(meetup.atHour.toInt(), 0)
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
             put("joined", 0)
         }
         insert("meetups", SQLiteDatabase.CONFLICT_ABORT, values)
@@ -124,18 +126,18 @@ private object MockData {
 
     // 4 pequeños, 5 medianos, 3 grandes
     val dogs = listOf(
-        MockDog(1, "Kira", "Border Collie", DogSize.MEDIANO, 37.9922, -1.1307, R.drawable.dog_photo_2),
-        MockDog(2, "Toby", "Beagle", DogSize.MEDIANO, 38.0185, -1.1695, R.drawable.dog_photo_1), // Espinardo
+        MockDog(1, "Kira", "Border Collie", DogSize.MEDIANO, 37.9922, -1.1307, R.drawable.dog_photo_1),
+        MockDog(2, "Toby", "Beagle", DogSize.MEDIANO, 38.0185, -1.1695, R.drawable.dog_photo_2), // Espinardo
         MockDog(3, "Nala", "Cocker Spaniel", DogSize.MEDIANO, 37.9477, -1.1744, R.drawable.dog_photo_3), // El Palmar
         MockDog(4, "Rocky", "Bulldog Francés", DogSize.PEQUENO, 38.0053, -1.1137, R.drawable.dog_photo_4), // Churra
-        MockDog(5, "Coco", "Yorkshire Terrier", DogSize.PEQUENO, 37.9690, -1.2120, R.drawable.dog_photo_3), // Alcantarilla
-        MockDog(6, "Thor", "Pastor Alemán", DogSize.GRANDE, 38.0540, -1.2090, R.drawable.dog_photo_2), // Molina de Segura
-        MockDog(7, "Lola", "Labrador", DogSize.GRANDE, 37.9560, -1.0910, R.drawable.dog_photo_3), // Beniaján
-        MockDog(8, "Bruno", "Boxer", DogSize.MEDIANO, 37.9996, -1.1005, R.drawable.dog_photo_1), // Puente Tocinos
-        MockDog(9, "Mia", "Chihuahua", DogSize.PEQUENO, 37.9420, -1.1370, R.drawable.dog_photo_4), // La Alberca
-        MockDog(10, "Max", "Golden Retriever", DogSize.GRANDE, 38.0300, -1.1300, R.drawable.dog_photo_3), // Santo Ángel
-        MockDog(11, "Luna", "Carlino", DogSize.PEQUENO, 38.0140, -1.0900, R.drawable.dog_photo_1), // Cabezo de Torres
-        MockDog(12, "Rex", "Podenco", DogSize.MEDIANO, 37.9340, -1.2100, R.drawable.dog_photo_2), // Sangonera la Verde
+        MockDog(5, "Coco", "Yorkshire Terrier", DogSize.PEQUENO, 37.9690, -1.2120, R.drawable.dog_photo_5), // Alcantarilla
+        MockDog(6, "Thor", "Pastor Alemán", DogSize.GRANDE, 38.0540, -1.2090, R.drawable.dog_photo_6), // Molina de Segura
+        MockDog(7, "Lola", "Labrador", DogSize.GRANDE, 37.9560, -1.0910, R.drawable.dog_photo_7), // Beniaján
+        MockDog(8, "Bruno", "Boxer", DogSize.MEDIANO, 37.9996, -1.1005, R.drawable.dog_photo_8), // Puente Tocinos
+        MockDog(9, "Mia", "Chihuahua", DogSize.PEQUENO, 37.9420, -1.1370, R.drawable.dog_photo_9), // La Alberca
+        MockDog(10, "Max", "Golden Retriever", DogSize.GRANDE, 38.0300, -1.1300, R.drawable.dog_photo_10), // Santo Ángel
+        MockDog(11, "Luna", "Carlino", DogSize.PEQUENO, 38.0140, -1.0900, R.drawable.dog_photo_11), // Cabezo de Torres
+        MockDog(12, "Rex", "Podenco", DogSize.MEDIANO, 37.9340, -1.2100, R.drawable.dog_photo_12), // Sangonera la Verde
     )
 
     // authorUserId nunca coincide con el dueño del perro valorado

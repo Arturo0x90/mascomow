@@ -22,6 +22,11 @@ interface DogDao {
     @Insert
     suspend fun insert(dog: DogEntity): Long
 
+    @Query("""UPDATE dogs SET name = :name, breed = :breed, size = :size,
+        photoName = :photoName, photoUri = :photoUri WHERE id = :dogId AND ownerId = :ownerId""")
+    suspend fun updateProfile(dogId: Long, ownerId: Long, name: String, breed: String,
+        size: DogSize, photoName: String, photoUri: String?): Int
+
     /** Perros compatibles: mismo tamaño que el mío y que no sean de mi propiedad. */
     @Query(
         """
